@@ -127,14 +127,16 @@ struct star_geometry {
 };
 // Hover highlight/preview rules shared by both Rating stars and Mood hearts.
 struct special_hover_style {
-    bool draw_base=true, draw_shadow=false, draw_accent=false, brighten=false;
+    bool draw_base=true, draw_shadow=false, draw_accent=false, grow=false;
     unsigned accent_alpha=255;
 };
 inline special_hover_style special_slot_style(bool heart,bool filled,int index,int hover_value) {
     if(hover_value<=0) return {!heart || !filled,!heart && filled,filled,false,255};
-    if(heart) return {!filled,false,true,filled,filled?255U:130U};
+    // A filled heart keeps its colour on hover and only grows, so hovering never
+    // washes the mark out; an empty heart still previews the accent.
+    if(heart) return {!filled,false,true,true,filled?255U:130U};
     const bool in_hover=index<hover_value;
-    if(filled && in_hover) return {true,true,true,true,255U};
+    if(filled && in_hover) return {true,true,true,false,255U};
     if(!filled && in_hover) return {true,false,true,false,130U};
     if(filled && !in_hover) return {true,false,true,false,110U};
     return {true,false,false,false,0U};

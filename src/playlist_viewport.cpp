@@ -1085,15 +1085,15 @@ class viewport {
         const auto g=icon_geometry(column,cell.special);
         const int value=edit_row_==row && edit_column_>=0 && &cell==&cells(row)[edit_column_]?edit_value_:
             cell.special==special_column::rating?rating_value(parsed.text):int(mood_value(parsed.text));
-        const int icon_size=heart?style_.mood_icon_size:style_.rating_icon_size;
         const auto lines=text_lines(dc); const int band=int(lines.band_height);
         const int hover_val=edit_row_<0 && row==hover_row_ && hover_special_col_>=0 && &cell==&cells(row)[hover_special_col_]?hover_special_value_:0;
-        const COLORREF hover_accent=mix(accent,RGB(255,255,255),85);
         for(int i=0;i<g.count;++i) {
             const bool filled=i<value;
             const auto slot_style=special_slot_style(heart,filled,i,hover_val);
             const bool dot=!heart && !filled && !slot_style.draw_accent && style_.rating_dots;
-            const unsigned size=unsigned(std::clamp(std::min({dot?style_.rating_dot_size:icon_size,heart?g.pitch:icon_size,band}),1,256));
+            int ink_size=heart?style_.mood_icon_size:style_.rating_icon_size;
+            if(slot_style.grow) ink_size=std::max(ink_size+1,int(std::lround(ink_size*1.15)));
+            const unsigned size=unsigned(std::clamp(std::min({dot?style_.rating_dot_size:ink_size,heart?g.pitch:ink_size,band}),1,256));
             const uint64_t shape=dot?5:heart?1:0;
             // Whole physical pixels keep Direct2D from resampling stars during
             // smooth scrolling. The click/drag slots remain unchanged.
@@ -1114,7 +1114,7 @@ class viewport {
             if(slot_style.draw_shadow)
                 layer(RGB(0,0,0),40,unsigned(std::clamp(std::lround(style_.rating_shadow_offset*4),1L,255L)));
             if(slot_style.draw_accent)
-                layer(slot_style.brighten?hover_accent:accent,slot_style.accent_alpha);
+                layer(accent,slot_style.accent_alpha);
         }
     }
     void prune_cache(int first, int end) {
