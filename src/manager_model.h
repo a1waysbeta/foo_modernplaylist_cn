@@ -23,10 +23,10 @@ inline tab_list_slot manager_list_slot(int width,int button_width,int spacing) {
     return {slot1_x,slot1_x+list_w};
 }
 inline std::wstring manager_status_text(bool active,size_t total,size_t selected=0,size_t shown=size_t(-1)) {
-    if(!active) return L"No active playlist";
-    if(selected>0) return std::to_wstring(selected)+L"/"+std::to_wstring(total)+L" items";
-    if(shown<total) return std::to_wstring(shown)+L"/"+std::to_wstring(total)+L" items";
-    return std::to_wstring(total)+(total==1?L" item":L" items");
+    if(!active) return L"无活动播放列表";
+    if(selected>0) return std::to_wstring(selected)+L"/"+std::to_wstring(total)+L" 个项目";
+    if(shown<total) return std::to_wstring(shown)+L"/"+std::to_wstring(total)+L" 个项目";
+    return std::to_wstring(total)+L" 个项目";
 }
 // One pixel coordinate system for painting, hit testing, scrolling and drops.
 // Padding is empty strip before the first and after the last tab; it is part
