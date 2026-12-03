@@ -318,7 +318,7 @@ INT_PTR CALLBACK core_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
         for (auto value : {L"播放",L"添加到播放队列"}) SendDlgItemMessageW(wnd,IDC_DOUBLE_CLICK,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
         for (auto value : {L"样式 1 - 星星",L"样式 2 - 圆点"}) SendDlgItemMessageW(wnd,IDC_RATING_STYLE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
         for (auto value : {L"默认",L"紧凑"}) SendDlgItemMessageW(wnd,IDC_RATING_SPACING,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
-        for (auto value : {L"圆点 (\x00b7)",L"星号 (*)"}) SendDlgItemMessageW(wnd,IDC_COLUMN_LOCK_STYLE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
+        for (auto value : {L"圆点（\x00b7）",L"星号（*）"}) SendDlgItemMessageW(wnd,IDC_COLUMN_LOCK_STYLE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
         SendDlgItemMessageW(wnd,IDC_TOOLTIP_PATTERN,EM_SETLIMITTEXT,16384,0);
         load_core_page(wnd,*settings); return TRUE;
     }
