@@ -109,7 +109,7 @@ BEGIN
  LTEXT "0：不变暗；255：面板背景色。默认：192。", -1, 16, 184, 298, 12
 END
 
-IDD_PANEL_COLUMNS DIALOGEX 0, 0, 330, 386
+IDD_PANEL_COLUMNS DIALOGEX 0, 0, 330, 378
 STYLE DS_SETFONT | DS_CONTROL | WS_CHILD | WS_VSCROLL
 EXSTYLE WS_EX_CONTROLPARENT
 FONT 9, "Microsoft YaHei UI"
@@ -145,7 +145,7 @@ BEGIN
  LTEXT "拖动列标题可重新排序。", -1, 138, 350, 162, 12
 END
 
-IDD_PANEL_GROUPS DIALOGEX 0, 0, 330, 504
+IDD_PANEL_GROUPS DIALOGEX 0, 0, 330, 496
 STYLE DS_SETFONT | DS_CONTROL | WS_CHILD | WS_VSCROLL
 EXSTYLE WS_EX_CONTROLPARENT
 FONT 9, "Microsoft YaHei UI"
@@ -208,17 +208,17 @@ STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
 EXSTYLE WS_EX_CONTROLPARENT
 FONT 9, "Microsoft YaHei UI"
 BEGIN
- AUTOCHECKBOX "播放列表标签显示在下方", IDC_MANAGER_BOTTOM, 10, 12, 308, 12
- AUTOCHECKBOX "隐藏播放列表标签上的关闭按钮", IDC_HIDE_TAB_CLOSE, 10, 34, 308, 12
- LTEXT "关闭按钮默认隐藏。使用标签右键菜单移除播放列表；正在播放的播放列表保留其扬声器图标。", -1, 10, 52, 308, 28
- AUTOCHECKBOX "在标签名称中显示彩色表情符号", IDC_TAB_COLOR_EMOJI, 10, 88, 308, 12
- LTEXT "取消勾选则以标签文字颜色绘制表情符号。", -1, 10, 106, 308, 12
- AUTOCHECKBOX "高亮活动标签文字", IDC_TAB_HIGHLIGHT_TEXT, 10, 128, 308, 12
- AUTOCHECKBOX "显示活动标签下划线", IDC_TAB_UNDERLINE, 10, 150, 308, 12
- AUTOCHECKBOX "在非活动标签之间显示分隔线", IDC_TAB_SEPARATORS, 10, 172, 308, 12
- AUTOCHECKBOX "使用自定义高亮颜色", IDC_TAB_CUSTOM_HIGHLIGHT, 10, 194, 204, 12
- PUSHBUTTON "选择颜色...", IDC_TAB_HIGHLIGHT_COLOR, 220, 191, 98, 16
- LTEXT "高亮颜色应用于活动文字和下划线。取消勾选自定义颜色将跟随宿主高亮颜色。拖放目标始终显示下划线。", -1, 10, 220, 308, 36
+ AUTOCHECKBOX "播放列表标签显示在下方", IDC_MANAGER_BOTTOM, 10, 8, 308, 12
+ AUTOCHECKBOX "隐藏播放列表标签上的关闭按钮", IDC_HIDE_TAB_CLOSE, 10, 24, 308, 12
+ LTEXT "关闭按钮默认隐藏。使用标签右键菜单移除播放列表；正在播放的播放列表保留其扬声器图标。", -1, 10, 40, 308, 28
+ AUTOCHECKBOX "在标签名称中显示彩色表情符号", IDC_TAB_COLOR_EMOJI, 10, 56, 308, 12
+ LTEXT "取消勾选则以标签文字颜色绘制表情符号。", -1, 10, 72, 308, 12
+ AUTOCHECKBOX "高亮活动标签文字", IDC_TAB_HIGHLIGHT_TEXT, 10, 88, 308, 12
+ AUTOCHECKBOX "显示活动标签下划线", IDC_TAB_UNDERLINE, 10, 104, 308, 12
+ AUTOCHECKBOX "在非活动标签之间显示分隔线", IDC_TAB_SEPARATORS, 10, 120, 308, 12
+ AUTOCHECKBOX "使用自定义高亮颜色", IDC_TAB_CUSTOM_HIGHLIGHT, 10, 136, 204, 12
+ PUSHBUTTON "选择颜色...", IDC_TAB_HIGHLIGHT_COLOR, 220, 134, 98, 16
+ LTEXT "高亮颜色应用于活动文字和下划线。取消勾选自定义颜色将跟随宿主高亮颜色。拖放目标始终显示下划线。", -1, 10, 152, 308, 36
 END
 
 IDD_PANEL_ADVANCED DIALOGEX 0, 0, 330, 278
@@ -226,19 +226,19 @@ STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
 EXSTYLE WS_EX_CONTROLPARENT
 FONT 9, "Segoe UI"
 BEGIN
- GROUPBOX "鼠标与触控板操作", -1, 6, 4, 318, 104
- AUTOCHECKBOX "Ctrl + 鼠标滚轮、触控板双指捏合缩放面板", IDC_WHEEL_ZOOM, 16, 17, 298, 12
- LTEXT "在面板获得焦点时，将其缩放比例在 50% 到 250% 之间调整。Windows 会将触控板双指捏合作为 Ctrl + 鼠标滚轮发送，因此此设置同时涵盖两者；它默认关闭，以免误触捏合改变面板大小。无论开启与否，当前缩放比例都会保留。", -1, 28, 33, 286, 44
- LTEXT "面板缩放：100%", IDC_ZOOM_LEVEL, 28, 85, 180, 12
- PUSHBUTTON "重置缩放为 100%", IDC_ZOOM_RESET, 214, 82, 100, 16
- GROUPBOX "分组标题字段", -1, 6, 114, 318, 116
- LTEXT "“分组”选项卡中的分组标题格式可在任意行使用这些字段。在其框中选中字段即可复制。", -1, 16, 127, 298, 12
- EDITTEXT IDC_GROUP_COUNT_FIELD, 16, 143, 110, 10, ES_READONLY | ES_AUTOHSCROLL
- LTEXT "组内曲目数；进行搜索时，仅统计搜索显示的曲目", -1, 132, 144, 182, 12
- EDITTEXT IDC_GROUP_LENGTH_FIELD, 16, 156, 110, 10, ES_READONLY | ES_AUTOHSCROLL
- LTEXT "它们的总时长，例如 45:07", -1, 132, 157, 182, 12
- LTEXT "内置的“右下”格式，显示效果如 FLAC | 12 首 | 45:07", -1, 16, 182, 298, 12
- EDITTEXT IDC_GROUP_SUMMARY_FIELD, 16, 207, 298, 10, ES_READONLY | ES_AUTOHSCROLL
+ GROUPBOX "鼠标与触控板操作", -1, 6, 4, 312, 102
+ AUTOCHECKBOX "Ctrl + 鼠标滚轮、触控板双指捏合缩放面板", IDC_WHEEL_ZOOM, 16, 18, 292, 12
+ LTEXT "在面板获得焦点时，将其缩放比例在 50% 到 250% 之间调整。Windows 会将触控板双指捏合作为 Ctrl + 鼠标滚轮发送，因此此设置同时涵盖两者；它默认关闭，以免误触捏合改变面板大小。无论开启与否，当前缩放比例都会保留。", -1, 28, 34, 280, 44
+ LTEXT "面板缩放：100%", IDC_ZOOM_LEVEL, 28, 86, 180, 12
+ PUSHBUTTON "重置缩放为 100%", IDC_ZOOM_RESET, 208, 84, 100, 16
+ GROUPBOX "分组标题字段", -1, 6, 112, 312, 104
+ LTEXT "“分组”选项卡中的分组标题格式可在任意行使用这些字段。在其框中选中字段即可复制。", -1, 16, 126, 292, 20
+ EDITTEXT IDC_GROUP_COUNT_FIELD, 16, 149, 110, 10, ES_READONLY | ES_AUTOHSCROLL
+ LTEXT "组内曲目数；进行搜索时，仅统计搜索显示的曲目", -1, 132, 150, 176, 12
+ EDITTEXT IDC_GROUP_LENGTH_FIELD, 16, 165, 110, 10, ES_READONLY | ES_AUTOHSCROLL
+ LTEXT "它们的总时长，例如 45:07", -1, 132, 166, 182, 12
+ LTEXT "内置的“右下”格式，显示效果如 FLAC | 12 首 | 45:07", -1, 16, 182, 292, 12
+ EDITTEXT IDC_GROUP_SUMMARY_FIELD, 16, 198, 292, 10, ES_READONLY | ES_AUTOHSCROLL
 END
 
 IDD_PANEL_SEARCH DIALOGEX 0, 0, 330, 278
@@ -246,12 +246,12 @@ STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
 EXSTYLE WS_EX_CONTROLPARENT
 FONT 9, "Microsoft YaHei UI"
 BEGIN
- LTEXT "键入搜索字段", -1, 10, 12, 96, 12
- COMBOBOX IDC_TYPING_FIELD, 110, 9, 96, 126, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
- LTEXT "播放列表获得焦点时直接输入，可跳转到第一首匹配的曲目。默认为艺术家；停止输入一秒后浮层消失。", -1, 10, 38, 308, 36
- LTEXT "Ctrl+F 聚焦搜索框。搜索框使用其字段和范围选择器过滤当前播放列表，或搜索媒体库。", -1, 10, 86, 308, 36
- LTEXT "搜索框有内容时，放大镜会变为清除按钮。点击 X 可立即清除查询。", -1, 10, 134, 308, 30
- LTEXT "高亮颜色", -1, 10, 174, 96, 12
- PUSHBUTTON "高亮颜色...", IDC_SEARCH_HIGHLIGHT_COLOR, 110, 171, 96, 16
- PUSHBUTTON "重置高亮颜色", IDC_SEARCH_HIGHLIGHT_RESET, 212, 171, 106, 16
+ LTEXT "键入搜索字段", -1, 10, 8, 96, 12
+ COMBOBOX IDC_TYPING_FIELD, 110, 7, 96, 126, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+ LTEXT "播放列表获得焦点时直接输入，可跳转到第一首匹配的曲目。默认为艺术家；停止输入一秒后浮层消失。", -1, 10, 24, 308, 20
+ LTEXT "Ctrl+F 聚焦搜索框。搜索框使用其字段和范围选择器过滤当前播放列表，或搜索媒体库。", -1, 10, 48, 308, 20
+ LTEXT "搜索框有内容时，放大镜会变为清除按钮。点击 X 可立即清除查询。", -1, 10, 72, 308, 20
+ LTEXT "高亮颜色", -1, 10, 96, 96, 12
+ PUSHBUTTON "高亮颜色...", IDC_SEARCH_HIGHLIGHT_COLOR, 110, 94, 96, 16
+ PUSHBUTTON "重置高亮颜色", IDC_SEARCH_HIGHLIGHT_RESET, 212, 94, 106, 16
 END
