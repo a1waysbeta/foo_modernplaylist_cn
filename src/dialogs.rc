@@ -141,7 +141,7 @@ BEGIN
  EDITTEXT IDC_COLUMN_FIXED_WIDTH, 166, 263, 50, 10, ES_NUMBER | ES_AUTOHSCROLL
  LTEXT "预览 (焦点曲目)", -1, 18, 278, 150, 12
  EDITTEXT IDC_TF_PREVIEW, 18, 294, 282, 24, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL
- PUSHBUTTON "标题格式帮助", IDC_TF_HELP, 18, 328, 112, 16
+ PUSHBUTTON "标题格式帮助", IDC_TF_HELP, 18, 326, 112, 16
  LTEXT "拖动列标题可重新排序。", -1, 138, 330, 162, 12
 END
 
@@ -230,7 +230,7 @@ BEGIN
  AUTOCHECKBOX "Ctrl + 鼠标滚轮、触控板双指捏合缩放面板", IDC_WHEEL_ZOOM, 16, 18, 292, 12
  LTEXT "在面板获得焦点时，将其缩放比例在 50% 到 250% 之间调整。Windows 会将触控板双指捏合作为 Ctrl + 鼠标滚轮发送，因此此设置同时涵盖两者；它默认关闭，以免误触捏合改变面板大小。无论开启与否，当前缩放比例都会保留。", -1, 28, 34, 280, 44
  LTEXT "面板缩放：100%", IDC_ZOOM_LEVEL, 28, 86, 180, 12
- PUSHBUTTON "重置缩放为 100%", IDC_ZOOM_RESET, 208, 84, 100, 16
+ PUSHBUTTON "重置缩放为 100%", IDC_ZOOM_RESET, 208, 83, 100, 16
  GROUPBOX "分组标题字段", -1, 6, 112, 312, 104
  LTEXT "“分组”选项卡中的分组标题格式可在任意行使用这些字段。在其框中选中字段即可复制。", -1, 16, 126, 292, 20
  EDITTEXT IDC_GROUP_COUNT_FIELD, 16, 149, 110, 10, ES_READONLY | ES_AUTOHSCROLL
@@ -252,6 +252,6 @@ BEGIN
  LTEXT "Ctrl+F 聚焦搜索框。搜索框使用其字段和范围选择器过滤当前播放列表，或搜索媒体库。", -1, 10, 48, 308, 20
  LTEXT "搜索框有内容时，放大镜会变为清除按钮。点击 X 可立即清除查询。", -1, 10, 72, 308, 20
  LTEXT "高亮颜色", -1, 10, 96, 96, 12
- PUSHBUTTON "高亮颜色...", IDC_SEARCH_HIGHLIGHT_COLOR, 110, 94, 96, 16
- PUSHBUTTON "重置高亮颜色", IDC_SEARCH_HIGHLIGHT_RESET, 212, 94, 106, 16
+ PUSHBUTTON "高亮颜色...", IDC_SEARCH_HIGHLIGHT_COLOR, 110, 93, 96, 16
+ PUSHBUTTON "重置高亮颜色", IDC_SEARCH_HIGHLIGHT_RESET, 212, 93, 106, 16
 END
