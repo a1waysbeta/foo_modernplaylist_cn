@@ -29,13 +29,13 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path lib/columns_ui | Out-Null
-          # foobar2000-sdk-modified 使用 Commits169-SDK-2026-10-01 版本
-          # PFC 使用 Commits120-SDK-2026-10-01 版本
-          # columns_ui-sdk 使用与 Columns UI v3.7.0 使用的子模块提交一致
+          # foobar2000-sdk-modified 使用 Commits171-SDK-2026-12-03 版本
+          # PFC 使用 Commits122-SDK-2026-12-03 版本
+          # columns_ui-sdk 使用与 Columns UI v3.7.1 使用的子模块提交一致
           $dependencies = @(
-            @{ Url = 'https://github.com/reupen/foobar2000-sdk-modified.git'; Path = 'lib/columns_ui/foobar2000-sdk-modified'; Ref = 'f56be547d34468da2ff47fcf49eacee41b6f42b1' },
-            @{ Url = 'https://github.com/reupen/pfc-modified.git';              Path = 'lib/columns_ui/pfc';                       Ref = '75053edf649b41b2202fcc7b9c5c3848a0e9a8cb' },
-            @{ Url = 'https://github.com/reupen/columns_ui-sdk.git';            Path = 'lib/columns_ui/columns_ui-sdk';            Ref = '69972e36febc4bfc2685fa1a7620d0ee8789e10f' }
+            @{ Url = 'https://github.com/reupen/foobar2000-sdk-modified.git'; Path = 'lib/columns_ui/foobar2000-sdk-modified'; Ref = 'ad85d98b7390a2693b3edca6212026be932f3c44' },
+            @{ Url = 'https://github.com/reupen/pfc-modified.git';              Path = 'lib/columns_ui/pfc';                       Ref = '9d2b31dcedd792dfd543c36812964ab768ca9594' },
+            @{ Url = 'https://github.com/reupen/columns_ui-sdk.git';            Path = 'lib/columns_ui/columns_ui-sdk';            Ref = '959a2bfa403a4ab8fa629855b227eb58cd85e5ae' }
           )
           foreach ($dep in $dependencies) {
             New-Item -ItemType Directory -Force -Path $dep.Path | Out-Null
