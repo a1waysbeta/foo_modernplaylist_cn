@@ -4423,6 +4423,19 @@ private:
             if(active_state)
                 modern_playlist::tint_artwork_gdi(dc,rect,pal.text,control==open_search_selector_?31:18);
         }
+        // A thin divider marks where the field selector begins on the shared
+        // capsule, matching the match-count divider's weight.
+        if(core_.rounded_corners && control==search_field_) {
+            const int h=int(rect.bottom-rect.top);
+            const int inset=std::max(scale(4),h/5);
+            const RECT sep{rect.left,rect.top+inset,rect.left+std::max(1,scale(1)),rect.bottom-inset};
+            if(sep.bottom>sep.top) {
+                if(artwork_.region==0 && background_surface()!=nullptr)
+                    modern_playlist::tint_artwork_gdi(dc,sep,pal.text,48);
+                else
+                    fill(dc,sep,blend(search_edit_bg_color(),pal.text,20));
+            }
+        }
         const bool field=control==search_field_;
         const auto text=field?modern_playlist::search_fields[search_settings_.field].label:modern_playlist::search_scopes[search_settings_.scope];
         SelectObject(dc,default_font_); SetBkMode(dc,TRANSPARENT); SetTextColor(dc,current_palette().text);
