@@ -137,7 +137,7 @@ inline std::string quick_search_tag_for_column(const std::string& pattern,const 
 }
 // Format inline search match count with singular/plural unit.
 inline std::wstring format_search_match_count(size_t count) {
-    return std::to_wstring(count)+" 个项目";
+    return std::to_wstring(count)+L" 个项目";
 }
 // Detect foobar2000 query syntax expressions (e.g. %artist% IS "Name",
 // $meta(artist) HAS "Name", or artist IS "Name") so they evaluate via the
