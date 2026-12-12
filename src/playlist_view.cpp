@@ -4423,17 +4423,19 @@ private:
             if(active_state)
                 modern_playlist::tint_artwork_gdi(dc,rect,pal.text,control==open_search_selector_?31:18);
         }
-        // A thin divider marks where the field selector begins on the shared
-        // capsule, matching the match-count divider's weight.
+        // A thin, quiet divider marks where the field selector begins on the
+        // shared capsule: about half the face height and barely above the
+        // capsule fill, so it reads as a boundary without turning the row into
+        // cells.
         if(core_.rounded_corners && control==search_field_) {
             const int h=int(rect.bottom-rect.top);
-            const int inset=std::max(scale(4),h/5);
+            const int inset=std::max(scale(6),h/4);
             const RECT sep{rect.left,rect.top+inset,rect.left+std::max(1,scale(1)),rect.bottom-inset};
             if(sep.bottom>sep.top) {
                 if(artwork_.region==0 && background_surface()!=nullptr)
-                    modern_playlist::tint_artwork_gdi(dc,sep,pal.text,48);
+                    modern_playlist::tint_artwork_gdi(dc,sep,pal.text,36);
                 else
-                    fill(dc,sep,blend(search_edit_bg_color(),pal.text,20));
+                    fill(dc,sep,blend(search_edit_bg_color(),pal.text,14));
             }
         }
         const bool field=control==search_field_;
