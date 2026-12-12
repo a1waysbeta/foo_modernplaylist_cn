@@ -2142,7 +2142,7 @@ private:
     unsigned grouping_tooltip_alpha_=255;
     HWND sort_tracks_=nullptr; bool sort_menu_open_=false; // The search row's Sort button and its open menu.
     HWND hovered_grouping_button_=nullptr, mouse_focused_grouping_=nullptr;
-    RECT search_row_rect_{}, search_edit_face_{}, search_count_rect_{};
+    RECT search_row_rect_{}, search_edit_face_{}, search_count_rect_{}, search_pill_rect_{};
     std::wstring search_match_count_text_;
     bool search_status_is_error_=false;
     bool tabs_join_header_=false; // Top manager directly above the column header.
@@ -3362,6 +3362,44 @@ private:
         const int chev_gap=scale(4);
         return pad_l+chev_gap+2*chev_r+pad_r;
     }
+    // Rounded corners mode draws one capsule behind the search box and both
+    // range selectors; its end caps are full semicircles instead of slightly
+    // rounded corners. Compact search (no selectors) keeps the edit face only.
+    const RECT& search_pill_face() const noexcept {
+        if(IsRectEmpty(&search_pill_rect_)) return search_edit_face_;
+        return search_pill_rect_;
+    }
+    double search_pill_radius(const RECT& r) const noexcept {
+        const int h=int(r.bottom-r.top);
+        return h>0?double(h)/2.0:double(search_corner_radius());
+    }
+    // The capsule in a control's client coordinates; the panel paints in its
+    // own window coordinates, the search children in theirs.
+    RECT search_pill_in(HWND control) const {
+        RECT pill=search_pill_face();
+        if(IsRectEmpty(&pill)) return pill;
+        if(control && control!=hwnd_) {
+            RECT client{};
+            GetClientRect(control,&client);
+            MapWindowPoints(control,hwnd_,reinterpret_cast<POINT*>(&client),2);
+            OffsetRect(&pill,-client.left,-client.top);
+        }
+        return pill;
+    }
+    // The capsule fill clipped to one child's face, so the edit box, both
+    // selectors and the magnifier compose one continuous capsule.
+    void paint_search_pill(HDC dc,HWND control,const RECT& clip) {
+        const RECT pill=search_pill_in(control);
+        if(IsRectEmpty(&pill)) return;
+        const auto& pal=current_palette();
+        const int saved=SaveDC(dc);
+        IntersectClipRect(dc,clip.left,clip.top,clip.right,clip.bottom);
+        if(artwork_.region==0 && background_surface()!=nullptr)
+            modern_playlist::fill_rounded_rect_gdi(dc,pill,search_pill_radius(pill),pal.text,16);
+        else
+            modern_playlist::fill_rounded_rect_gdi(dc,pill,search_pill_radius(pill),search_pill_color(),255);
+        RestoreDC(dc,saved);
+    }
     void apply_row_height() {
         const int rows=grouping_.active()?grouped_row_pixels_:ungrouped_row_pixels_;
         if(rows==row_pixels_ || !list_) return;
@@ -4007,6 +4045,14 @@ private:
         const int control_y=search_y+(row_height-control_height)/2;
         search_row_rect_=search_visible?RECT{0,search_y,width,search_y+row_height}:RECT{};
         search_edit_face_=search_visible?RECT{edit_x,control_y,edit_x+edit_width,control_y+control_height}:RECT{};
+        // The box and the two range selectors share one capsule, ending at the
+        // last visible selector (compact search has none, so it ends at the box).
+        int pill_right=edit_x+edit_width;
+        if(!compact_search) {
+            if(field_width>0) pill_right=field_x+field_width;
+            if(scope_width>0) pill_right=scope_x+scope_width;
+        }
+        search_pill_rect_=search_visible?RECT{edit_x,control_y,pill_right,control_y+control_height}:RECT{};
         // Paint the full edit face in the parent, retaining a centered native
         // text/caret/IME area inside it. All six visible faces have equal height.
         // A single-line edit draws its text at its top, so anchor the top at
@@ -4298,12 +4344,9 @@ private:
         }
         if(!IsRectEmpty(&search_edit_face_)) {
             if(core_.rounded_corners) {
-                if(artwork_.region==0 && background_surface()!=nullptr) {
-                    paint_search_face(dc,hwnd_,search_edit_face_);
-                    modern_playlist::fill_rounded_rect_gdi(dc,search_edit_face_,search_corner_radius(),pal.text,16);
-                } else {
-                    modern_playlist::fill_rounded_rect_gdi(dc,search_edit_face_,search_corner_radius(),search_pill_color(),255);
-                }
+                if(artwork_.region==0 && background_surface()!=nullptr)
+                    paint_search_face(dc,hwnd_,search_pill_face());
+                paint_search_pill(dc,hwnd_,search_pill_face());
             } else {
                 paint_search_face(dc,hwnd_,search_edit_face_);
             }
@@ -4365,13 +4408,16 @@ private:
         const auto& pal=current_palette();
         const bool active_state=control==hovered_search_selector_ || control==open_search_selector_;
         if(core_.rounded_corners) {
-            const double rad=search_corner_radius();
-            if(artwork_.region==0 && background_surface()!=nullptr)
-                modern_playlist::fill_rounded_rect_gdi(dc,rect,rad,pal.text,16);
-            else
-                modern_playlist::fill_rounded_rect_gdi(dc,rect,rad,search_pill_color(),255);
-            if(active_state)
-                modern_playlist::fill_rounded_rect_gdi(dc,rect,rad,pal.text,control==open_search_selector_?31:18);
+            // Both selectors sit on the shared search capsule, so only the
+            // capsule portion is painted; hover/open adds an inset highlight.
+            paint_search_pill(dc,control,rect);
+            if(active_state) {
+                RECT face=rect;
+                const int ix=std::max(1,scale(3)), iy=std::max(1,scale(2));
+                if(face.right-face.left>2*ix) { face.left+=ix; face.right-=ix; }
+                if(face.bottom-face.top>2*iy) { face.top+=iy; face.bottom-=iy; }
+                modern_playlist::fill_rounded_rect_gdi(dc,face,search_pill_radius(face),pal.text,control==open_search_selector_?31:18);
+            }
         } else {
             // Translucent like the view toggles (12% or 7% of the text color).
             if(active_state)
@@ -5720,15 +5766,15 @@ private:
         paint_search_face(draw.hDC,draw.hwndItem,r);
         const bool pressed=(draw.itemState&ODS_SELECTED)!=0 || search_history_open_;
         if(core_.rounded_corners) {
-            const double rad=search_corner_radius();
-            const int pill_w=std::max(int(r.right-r.left),int(search_edit_face_.right-search_edit_face_.left));
-            const RECT full_pill{r.left,r.top,r.left+pill_w,r.bottom};
-            if(artwork_.region==0 && background_surface()!=nullptr)
-                modern_playlist::fill_rounded_rect_gdi(draw.hDC,full_pill,rad,pal.text,16);
-            else
-                modern_playlist::fill_rounded_rect_gdi(draw.hDC,full_pill,rad,search_pill_color(),255);
-            if(search_action_hovered_ || pressed)
-                modern_playlist::fill_rounded_rect_gdi(draw.hDC,r,rad,pal.text,pressed?24:12);
+            // The magnifier holds the capsule's left semicircle.
+            paint_search_pill(draw.hDC,draw.hwndItem,r);
+            if(search_action_hovered_ || pressed) {
+                RECT face=r;
+                const int ix=std::max(1,scale(3)), iy=std::max(1,scale(2));
+                if(face.right-face.left>2*ix) { face.left+=ix; face.right-=ix; }
+                if(face.bottom-face.top>2*iy) { face.top+=iy; face.bottom-=iy; }
+                modern_playlist::fill_rounded_rect_gdi(draw.hDC,face,search_pill_radius(face),pal.text,pressed?24:12);
+            }
         } else {
             if(search_action_hovered_ || pressed)
                 modern_playlist::tint_artwork_gdi(draw.hDC,r,pal.text,pressed?24:12);
