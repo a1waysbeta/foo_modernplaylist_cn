@@ -100,8 +100,8 @@ class queue_notifications : public playback_queue_callback {
 };
 service_factory_single_t<queue_notifications> queue_factory;
 constexpr UINT fit_columns_message = WM_APP + 72, header_order_message = WM_APP + 75;
-constexpr wchar_t search_placeholder_library[] = L"Search...";
-constexpr wchar_t search_placeholder_playlist[] = L"Filter...";
+constexpr wchar_t search_placeholder_library[] = L"搜索...";
+constexpr wchar_t search_placeholder_playlist[] = L"筛选...";
 HMODULE richedit_module() {
     static HMODULE mod = LoadLibraryW(L"Msftedit.dll");
     return mod;
@@ -246,18 +246,18 @@ struct column {
     int other_percent = 0;
     std::string primary_search_tag, secondary_search_tag;
 };
-column state_column() { column c{"State","",65,LVCFMT_CENTER}; c.state=true; c.ref="State"; return c; }
+column state_column() { column c{"状态","",65,LVCFMT_CENTER}; c.state=true; c.ref="State"; return c; }
 std::vector<column> defaults() {
     std::vector<column> result={
-        {"Cover","",75}, state_column(), {"Index","",60,LVCFMT_RIGHT},
-        {"#","$if2(%tracknumber%,-)",55,LVCFMT_RIGHT}, {"Title","$if2(%title%,%filename_ext%)",240},
-        {"Year","$if(%date%,$year(%date%),'-')",65,LVCFMT_RIGHT},
-        {"Artist","$if(%isplaying%,%artist%,$if(%length%,%artist%,Stream))",170},
-        {"Album","$if2(%album%,$if(%length%,'Single','Web radios'))",170},
-        {"Genre","$if2(%genre%,'Other')",120}, {"Mood","$rgb(255,120,170)$if(%mood%,1,0)",65,LVCFMT_CENTER},
-        {"Rating","$rgb(255,255,50)$if2(%rating%,0)",110,LVCFMT_CENTER},
-        {"Plays","$if2(%play_count%,0)",65,LVCFMT_RIGHT},
-        {"Bitrate","%bitrate% kbps",85,LVCFMT_RIGHT}, {"Time","$if(%isplaying%,$if(%length%,-%playback_time_remaining%,'0:00'),$if2(%length%,'00:00'))",80,LVCFMT_RIGHT}};    const char* refs[]={"Cover","State","Index","Tracknumber","Title","Date","Artist","Album",
+        {"封面","",75}, state_column(), {"索引","",60,LVCFMT_RIGHT},
+        {"#","$if2(%tracknumber%,-)",55,LVCFMT_RIGHT}, {"标题","$if2(%title%,%filename_ext%)",240},
+        {"年份","$if(%date%,$year(%date%),'-')",65,LVCFMT_RIGHT},
+        {"艺术家","$if(%isplaying%,%artist%,$if(%length%,%artist%,流媒体))",170},
+        {"专辑","$if2(%album%,$if(%length%,'单曲','网络电台'))",170},
+        {"流派","$if2(%genre%,'其它')",120}, {"喜爱","$rgb(255,120,170)$if(%mood%,1,0)",65,LVCFMT_CENTER},
+        {"等级","$rgb(255,255,50)$if2(%rating%,0)",110,LVCFMT_CENTER},
+        {"播放次数","$if2(%play_count%,0)",65,LVCFMT_RIGHT},
+        {"比特率","%bitrate% kbps",85,LVCFMT_RIGHT}, {"时长","$if(%isplaying%,$if(%length%,-%playback_time_remaining%,'0:00'),$if2(%length%,'00:00'))",80,LVCFMT_RIGHT}};    const char* refs[]={"Cover","State","Index","Tracknumber","Title","Date","Artist","Album",
                         "Genre","Mood","Rating","Playcount","Bitrate","Duration"};
     for (size_t i=0;i<result.size();++i) result[i].ref=refs[i];
     for (size_t i : {0,2,5,8,9,10,11,12}) result[i].visible=false;
@@ -277,7 +277,7 @@ std::vector<column> defaults() {
         "%bitrate% | %album artist% | $if(%album%,%date%,'9999') | %album% | %discnumber% | %tracknumber% | %title%",
         "$if2(%length%,' 0:00') | %album artist% | $if(%album%,%date%,'9999') | %album% | %discnumber% | %tracknumber% | %title%"};
     for (size_t i=3;i<result.size();++i) result[i].sort_pattern=orders[i];
-    column artist{"Artist Art","",75}; artist.ref="ArtistArt"; artist.visible=false; result.push_back(artist);
+    column artist{"艺术家图片","",75}; artist.ref="ArtistArt"; artist.visible=false; result.push_back(artist);
     int total=0; for (const auto& c : result) if (c.visible) total+=c.width;
     for (size_t i=0;i<result.size();++i) {
         auto& c=result[i];
@@ -296,8 +296,8 @@ void migrate_columns(std::vector<column>& columns,bool artist_cover=false,bool l
             // Legacy layouts had no semantic reference. Keep their formatting.
             if(c.title==built_in.title) { c.ref=built_in.ref; break; }
         }
-        if(c.ref=="Artist" && (c.pattern=="$if(%length%,%artist%,'Stream')" || c.pattern=="$if(%length%,%artist%,Stream)"))
-            c.pattern="$if(%isplaying%,%artist%,$if(%length%,%artist%,Stream))";
+        if(c.ref=="Artist" && (c.pattern=="$if(%length%,%artist%,'流媒体')" || c.pattern=="$if(%length%,%artist%,流媒体)"))
+            c.pattern="$if(%isplaying%,%artist%,$if(%length%,%artist%,流媒体))";
         // Unedited earlier built-in formats follow the simpler current ones.
         const auto upgrade=[](std::string& text,const std::string& old,const std::string& current) { if(text==old) text=current; };
         const std::string order_tail=" | %album artist% | $if(%album%,%date%,'9999') | %album% | %discnumber% | %tracknumber% | %title%";
@@ -315,14 +315,14 @@ void migrate_columns(std::vector<column>& columns,bool artist_cover=false,bool l
             if(legacy_v37) upgrade(c.pattern,"$if2(%length%,'00:00')","$if(%isplaying%,$if(%length%,-%playback_time_remaining%,'0:00'),$if2(%length%,'00:00'))");
         }
         if(legacy_v37) {
-            if(c.ref=="Genre") upgrade(c.secondary_pattern,"$if2(%genre%,'Other')","");
+            if(c.ref=="Genre") upgrade(c.secondary_pattern,"$if2(%genre%,'其它')","");
             if(c.ref=="Mood") {
                 upgrade(c.pattern,"$if(%FEEDBACK%,1,0)","$rgb(255,120,170)$if(%mood%,1,0)");
                 upgrade(c.pattern,"$if(%mood%,1,0)","$rgb(255,120,170)$if(%mood%,1,0)");
             }
             if(c.ref=="Rating") upgrade(c.pattern,"$if2(%rating%,0)","$rgb(255,255,50)$if2(%rating%,0)");
         }
-        if(artist_cover && c.ref=="Cover") { c.ref="ArtistArt"; if(c.title=="Cover") c.title="Artist Art"; }
+        if(artist_cover && c.ref=="Cover") { c.ref="ArtistArt"; if(c.title=="封面") c.title="艺术家图片"; }
     }
     for(auto c:catalog) {
         if(columns.size()>=64) break;
@@ -419,7 +419,7 @@ void update_column_preview(HWND wnd,const column_preview& data) {
     for(int id:{IDC_PATTERN,IDC_SECONDARY}) {
         const auto pattern=utf8(window_text(GetDlgItem(wnd,id)));
         titleformat_object::ptr script; pfc::string8 text;
-        if(!titleformat_compiler::get()->compile(script,modern_playlist::column_display_pattern(pattern).c_str())) text="Invalid title format";
+        if(!titleformat_compiler::get()->compile(script,modern_playlist::column_display_pattern(pattern).c_str())) text="无效的标题格式";
         else if(data.track.is_valid()) {
             modern_playlist::column_format_hook hook(data.index,data.total,data.playing);
             play_control::get()->playback_format_title_ex(data.track,&hook,text,script,nullptr,play_control::display_level_all);
@@ -429,7 +429,7 @@ void update_column_preview(HWND wnd,const column_preview& data) {
     }
     if(needs_track) {
         if(!result.empty()) result+=L"\r\n";
-        result+=L"Select a track to preview these formats.";
+        result+=L"选择一首曲目以预览这些格式。";
     }
     SetDlgItemTextW(wnd,IDC_TF_PREVIEW,result.c_str());
 }
@@ -492,12 +492,12 @@ INT_PTR CALLBACK core_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
     auto* settings=reinterpret_cast<modern_playlist::core_settings*>(GetWindowLongPtrW(wnd,DWLP_USER));
     if (msg==WM_INITDIALOG) {
         settings=reinterpret_cast<modern_playlist::core_settings*>(lp); SetWindowLongPtrW(wnd,DWLP_USER,lp);
-        for (auto value : {L"Play",L"Add to playback queue"}) SendDlgItemMessageW(wnd,IDC_DOUBLE_CLICK,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
-        for (auto value : {L"Square",L"Rounded"}) SendDlgItemMessageW(wnd,IDC_CORNER_STYLE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
-        for (auto value : {L"Normal",L"Thick"}) SendDlgItemMessageW(wnd,IDC_ICON_STROKE_WEIGHT,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
-        for (auto value : {L"Style 1 - Stars",L"Style 2 - Dots"}) SendDlgItemMessageW(wnd,IDC_RATING_STYLE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
-        for (auto value : {L"Default",L"Compact"}) SendDlgItemMessageW(wnd,IDC_RATING_SPACING,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
-        for (auto value : {L"Hovered track",L"Selected track"}) SendDlgItemMessageW(wnd,IDC_SELECTED_TOOLTIPS,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
+        for (auto value : {L"播放",L"添加到播放队列"}) SendDlgItemMessageW(wnd,IDC_DOUBLE_CLICK,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
+        for (auto value : {L"直角",L"圆角"}) SendDlgItemMessageW(wnd,IDC_CORNER_STYLE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
+        for (auto value : {L"正常",L"加粗"}) SendDlgItemMessageW(wnd,IDC_ICON_STROKE_WEIGHT,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
+        for (auto value : {L"样式 1 - 星星",L"样式 2 - 圆点"}) SendDlgItemMessageW(wnd,IDC_RATING_STYLE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
+        for (auto value : {L"默认",L"紧凑"}) SendDlgItemMessageW(wnd,IDC_RATING_SPACING,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
+        for (auto value : {L"悬停曲目",L"选中曲目"}) SendDlgItemMessageW(wnd,IDC_SELECTED_TOOLTIPS,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
         SendDlgItemMessageW(wnd,IDC_TOOLTIP_PATTERN,EM_SETLIMITTEXT,16384,0);
         load_core_page(wnd,*settings); return TRUE;
     }
@@ -529,7 +529,7 @@ INT_PTR CALLBACK core_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
         titleformat_object::ptr compiled;
         if (!a || !b || !c || !d || selection>255 || focus>255 || tooltip>255 || delay<100 || delay>5000 || pattern.size()>16384 ||
             (!pattern.empty() && !titleformat_compiler::get()->compile(compiled,tooltip_titleformat(pattern).c_str()))) {
-            MessageBoxW(wnd,L"Use opacity 0-255, dwell 100-5000 ms, and a valid tooltip title format.",L"Playlist settings",MB_OK|MB_ICONINFORMATION); return FALSE;
+            MessageBoxW(wnd,L"不透明度请使用 0-255，停留时间请使用 100-5000 毫秒，并填写有效的提示标题格式。",L"播放列表设置",MB_OK|MB_ICONINFORMATION); return FALSE;
         }
         // An unchecked height keeps its saved value unless a valid one is typed.
         struct row_height { bool enabled, valid; unsigned value; };
@@ -540,7 +540,7 @@ INT_PTR CALLBACK core_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
         const auto ungrouped=read_row_height(IDC_MIN_ROW_HEIGHT_ENABLED,IDC_MIN_ROW_HEIGHT);
         const auto grouped=read_row_height(IDC_GROUP_MIN_ROW_HEIGHT_ENABLED,IDC_GROUP_MIN_ROW_HEIGHT);
         if((ungrouped.enabled && !ungrouped.valid) || (grouped.enabled && !grouped.valid)) {
-            MessageBoxW(wnd,L"Use minimum row heights from 1 to 300 pixels.",L"Playlist settings",MB_OK|MB_ICONINFORMATION);
+            MessageBoxW(wnd,L"最小行高使用 1 到 300 像素。",L"播放列表设置",MB_OK|MB_ICONINFORMATION);
             SetFocus(GetDlgItem(wnd,ungrouped.enabled && !ungrouped.valid?IDC_MIN_ROW_HEIGHT:IDC_GROUP_MIN_ROW_HEIGHT)); return FALSE;
         }
         settings->minimum_row_height_enabled=ungrouped.enabled;
@@ -600,15 +600,15 @@ INT_PTR CALLBACK artwork_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
         settings=reinterpret_cast<modern_playlist::artwork_settings*>(lp); SetWindowLongPtrW(wnd,DWLP_USER,lp);
         SendDlgItemMessageW(wnd,IDC_ART_PATH,EM_SETLIMITTEXT,16384,0);
         unsigned source_index=0;
-        for(auto label:{L"Track front cover",L"Track Artist Image",L"Custom image",L"Pseudo transparency"}) {
+        for(auto label:{L"音轨封面",L"音轨艺术家图片",L"自定义图片",L"仿真透明"}) {
             const auto index=SendDlgItemMessageW(wnd,IDC_ART_SOURCE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label));
             SendDlgItemMessageW(wnd,IDC_ART_SOURCE,CB_SETITEMDATA,index,artwork_source_ids[source_index++]);
         }
-        for(auto label:{L"Center Crop",L"Top Crop"}) SendDlgItemMessageW(wnd,IDC_ART_MODE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label));
+        for(auto label:{L"居中裁剪",L"顶部裁剪"}) SendDlgItemMessageW(wnd,IDC_ART_MODE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label));
         // The two displayed choices keep their original serialized mode IDs.
         SendDlgItemMessageW(wnd,IDC_ART_MODE,CB_SETITEMDATA,0,1);
         SendDlgItemMessageW(wnd,IDC_ART_MODE,CB_SETITEMDATA,1,4);
-        for(auto label:{L"Whole panel",L"Playlist"}) SendDlgItemMessageW(wnd,IDC_ART_REGION,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label));
+        for(auto label:{L"整个面板",L"播放列表"}) SendDlgItemMessageW(wnd,IDC_ART_REGION,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label));
         load_artwork_page(wnd,*settings);
         return TRUE;
     }
@@ -633,7 +633,7 @@ INT_PTR CALLBACK artwork_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
             titleformat_object::ptr script;
             if(!a || !b || !c || !d || !modern_playlist::valid_artwork(next) || (next.enabled && next.source==1 && next.path.empty()) ||
                (!next.path.empty() && !titleformat_compiler::get()->compile(script,next.path.c_str()))) {
-                MessageBoxW(wnd,L"Use margin 0-24, opacity and dimming 0-255, blur 0-32, and a valid image path/title format.",L"Cover & Background",MB_OK|MB_ICONWARNING); return FALSE;
+                MessageBoxW(wnd,L"边距请使用 0-24，不透明度和变暗请使用 0-255，模糊请使用 0-32，并填写有效的图片路径/标题格式。",L"封面与背景",MB_OK|MB_ICONWARNING); return FALSE;
             }
             *settings=std::move(next); return TRUE;
         }
@@ -933,11 +933,11 @@ int& column_percent_for_view(column& c,bool grouped_view,bool current_is_grouped
 const wchar_t* column_delete_problem(const std::vector<column>& columns,size_t index) {
     const auto& c=columns[index];
     if(built_in_ref(c.ref) && std::count_if(columns.begin(),columns.end(),[&](const auto& other){return other.ref==c.ref;})==1)
-        return L"Built-in columns stay in the catalog. Uncheck its view checkboxes to hide it.";
+        return L"内置列无法删除。取消勾选其对应的视图复选框即可隐藏。";
     if(c.visible && std::count_if(columns.begin(),columns.end(),[](const auto& other){return other.visible;})==1)
-        return L"At least one column must remain visible in each view.";
+        return L"每个视图中至少要保留一列可见。";
     if(c.other_visible && std::count_if(columns.begin(),columns.end(),[](const auto& other){return other.other_visible;})==1)
-        return L"At least one column must remain visible in each view.";
+        return L"每个视图中至少要保留一列可见。";
     return nullptr;
 }
 enum columns_table_col : int {
@@ -951,18 +951,18 @@ enum columns_table_col : int {
     col_tbl_lock = 7,
     col_tbl_width = 8
 };
-constexpr const wchar_t* columns_align_names[3]={L"Left",L"Right",L"Center"};
+constexpr const wchar_t* columns_align_names[3]={L"左",L"右",L"中"};
 struct columns_lv_header_def { const wchar_t* label; const wchar_t* tip; int fmt; };
 constexpr columns_lv_header_def columns_table_defs[modern_playlist::columns_table_count]={
-    {L"Title",L"Title \u2014 Column header name (click selected title, double-click, or press F2 to edit)",LVCFMT_LEFT},
-    {L"Ungrouped",L"Ungrouped \u2014 Show in ungrouped view",LVCFMT_CENTER},
-    {L"Grouped",L"Grouped \u2014 Show in grouped view",LVCFMT_CENTER},
-    {L"Sort",L"Sort \u2014 Show in sort menu",LVCFMT_CENTER},
-    {L"Semantic ref",L"Semantic ref \u2014 Built-in role or custom identifier (click to edit)",LVCFMT_LEFT},
-    {L"Alignment",L"Alignment \u2014 Text alignment (click to choose Left, Right, or Center)",LVCFMT_LEFT},
-    {L"Width weight (%)",L"Width weight (%) \u2014 Share of remaining width when unlocked (0\u2013100)",LVCFMT_RIGHT},
-    {L"Lock column width",L"Lock column width \u2014 Keep fixed pixel width when resizing",LVCFMT_CENTER},
-    {L"Column width (px)",L"Column width (px) \u2014 Fixed logical width when locked (1\u20134000 px)",LVCFMT_RIGHT}
+    {L"标题",L"标题 \u2014 列标题名称（单击选中标题、双击或按 F2 编辑）",LVCFMT_LEFT},
+    {L"未分组",L"未分组 \u2014 在未分组视图中显示",LVCFMT_CENTER},
+    {L"分组",L"分组 \u2014 在分组视图中显示",LVCFMT_CENTER},
+    {L"排序",L"排序 \u2014 在排序菜单中显示",LVCFMT_CENTER},
+    {L"列内部标识",L"列内部标识 \u2014 内置角色或自定义标识符（点击编辑）",LVCFMT_LEFT},
+    {L"对齐方式",L"对齐方式 \u2014 文本对齐方式（点击选择左对齐、右对齐或居中）",LVCFMT_LEFT},
+    {L"宽度权重 (%)",L"宽度权重 (%) \u2014 解锁时占剩余宽度的比例 (0\u2013100)",LVCFMT_RIGHT},
+    {L"锁定列宽",L"锁定列宽 \u2014 调整大小时保持固定像素宽度",LVCFMT_CENTER},
+    {L"列宽 (像素)",L"列宽 (像素) \u2014 锁定时固定的逻辑宽度（1\u20134000 像素）",LVCFMT_RIGHT}
 };
 int column_display_percent(const column& c) {
     return c.visible ? c.percent : (c.other_visible && c.other_percent>0 ? c.other_percent : c.percent);
@@ -1115,7 +1115,7 @@ bool commit_inline_column_editor(HWND page,panel_settings_data& data,bool show_e
     const wchar_t* err_msg=nullptr;
     if(sub==col_tbl_title) {
         const std::string title=utf8(raw);
-        if(title.empty()) err_msg=L"Enter a column title.";
+        if(title.empty()) err_msg=L"请输入列标题。";
         else if(c.title!=title) {
             c.title=title;
             data.columns_changed=true;
@@ -1124,7 +1124,7 @@ bool commit_inline_column_editor(HWND page,panel_settings_data& data,bool show_e
     } else if(sub==col_tbl_ref) {
         std::string ref=utf8(raw);
         if(ref.empty()) ref="Text";
-        if(ref.size()>64) err_msg=L"Enter a semantic ref of at most 64 characters.";
+        if(ref.size()>64) err_msg=L"请输入最多 64 个字符的列内部标识。";
         else if(c.ref!=ref) {
             c.ref=ref;
             c.state=(ref=="State");
@@ -1133,7 +1133,7 @@ bool commit_inline_column_editor(HWND page,panel_settings_data& data,bool show_e
         }
     } else if(sub==col_tbl_weight) {
         unsigned weight=0;
-        if(!parse_inline_uint(raw,weight) || weight>100) err_msg=L"Enter a width weight from 0 to 100.";
+        if(!parse_inline_uint(raw,weight) || weight>100) err_msg=L"请输入 0 到 100 之间的宽度比例。";
         else {
             const int prev_shown=column_display_percent(c)/100;
             if(int(weight)!=prev_shown) {
@@ -1146,7 +1146,7 @@ bool commit_inline_column_editor(HWND page,panel_settings_data& data,bool show_e
         }
     } else if(sub==col_tbl_width) {
         unsigned fixed_val=0;
-        if(!parse_inline_uint(raw,fixed_val) || fixed_val<1 || fixed_val>4000) err_msg=L"Enter a locked column width from 1 to 4000 pixels.";
+        if(!parse_inline_uint(raw,fixed_val) || fixed_val<1 || fixed_val>4000) err_msg=L"请输入 1 到 4000 像素的锁定列宽。";
         else if(c.fixed_width!=int(fixed_val)) {
             c.fixed_width=int(fixed_val);
             if(c.lock_width) c.width=std::clamp(int(fixed_val),32,4000);
@@ -1156,7 +1156,7 @@ bool commit_inline_column_editor(HWND page,panel_settings_data& data,bool show_e
     if(err_msg) {
         if(show_error) {
             select_settings_page(GetParent(page),data,1);
-            MessageBoxW(page,err_msg,L"Playlist column",MB_OK|MB_ICONINFORMATION);
+            MessageBoxW(page,err_msg,L"播放列表列",MB_OK|MB_ICONINFORMATION);
             if(IsWindow(edit)) { SetFocus(edit); SendMessageW(edit,EM_SETSEL,0,-1); }
             return false;
         }
@@ -1400,7 +1400,7 @@ void autofit_columns_table_column(HWND list,panel_settings_data& data,int col) {
     } else if(col==col_tbl_align) {
         for(const auto& c:data.state.columns)
             content_w=std::max(content_w,measure(columns_align_names[std::clamp(c.align,0,2)]));
-        if(content_w==0) content_w=measure(L"Center");
+        if(content_w==0) content_w=measure(L"中");
         const int chev_r=std::clamp(row_h/5,3,6);
         const double chev_t=std::max(1.0,chev_r/3.0);
         const auto chev=modern_playlist::chevron_icon(chev_r,chev_t,true,RGB(0,0,0));
@@ -1415,10 +1415,10 @@ void autofit_columns_table_column(HWND list,panel_settings_data& data,int col) {
         extra_pad=2*pad_x+spx(4); floor_px=spx(32);
     } else if(col==col_tbl_width) {
         for(const auto& c:data.state.columns) {
-            const auto text=std::to_wstring(std::max(0,column_display_width(c)))+L" px";
+            const auto text=std::to_wstring(std::max(0,column_display_width(c)))+L" 像素";
             content_w=std::max(content_w,measure(text.c_str()));
         }
-        if(content_w==0) content_w=measure(L"100 px");
+        if(content_w==0) content_w=measure(L"100 像素");
         extra_pad=2*pad_x+spx(4); floor_px=spx(36);
     } else {
         floor_px=spx(26);
@@ -1517,16 +1517,16 @@ void init_columns_listview(HWND page,panel_settings_data& data) {
     const int pad=spx(12);
     const int hdr_pad=spx(22);
     const int checkbox_w=spx(30);
-    int title_w=std::max(spx(108),measure(L"Artist Art")+spx(20));
+    int title_w=std::max(spx(108),measure(L"艺术家图片")+spx(20));
     int ref_w=std::max({measure(L"Tracknumber"),measure(L"AlbumArtist"),measure(L"Playcount")});
     for(const auto& c:data.state.columns) {
         title_w=std::max(title_w,std::min(spx(140),measure(wide(c.title.c_str()).c_str())+pad));
         ref_w=std::max(ref_w,std::min(spx(100),measure(wide(c.ref.c_str()).c_str())));
     }
     ref_w+=pad;
-    const int align_w=std::max({measure(L"Left"),measure(L"Right"),measure(L"Center")})+spx(16)+pad;
+    const int align_w=std::max({measure(L"左"),measure(L"右"),measure(L"中")})+spx(16)+pad;
     const int weight_w=measure(L"100%")+pad;
-    const int width_w=measure(L"4000 px")+pad;
+    const int width_w=measure(L"4000 像素")+pad;
     const std::array<int,modern_playlist::columns_table_count> content_widths{
         title_w,checkbox_w,checkbox_w,checkbox_w,ref_w,align_w,weight_w,checkbox_w,width_w
     };
@@ -1677,13 +1677,13 @@ bool commit_column_editor(HWND page,panel_settings_data& data) {
     else if(!sort.empty() && !compiles(sort)) failed=IDC_SORT_PATTERN;
     if(failed) {
         select_settings_page(GetParent(page),data,1);
-        MessageBoxW(page,L"Enter valid title formats for this column.",L"Playlist column",MB_OK|MB_ICONINFORMATION);
+        MessageBoxW(page,L"请输入此列的有效标题格式。",L"播放列表列",MB_OK|MB_ICONINFORMATION);
         SetFocus(GetDlgItem(page,failed));
         return false;
     }
     if(edited.title.empty() || edited.ref.size()>64) {
         select_settings_page(GetParent(page),data,1);
-        MessageBoxW(page,L"Enter a title and a semantic ref of at most 64 characters.",L"Playlist column",MB_OK|MB_ICONINFORMATION);
+        MessageBoxW(page,L"请输入列标题和最多 64 个字符的列内部标识。",L"播放列表列",MB_OK|MB_ICONINFORMATION);
         HWND list=GetDlgItem(page,IDC_SETTINGS_LIST);
         const int row=columns_lv_find(list,data.column);
         if(row>=0) start_inline_column_edit(page,data,row,data.column,edited.title.empty()?col_tbl_title:col_tbl_ref);
@@ -1691,7 +1691,7 @@ bool commit_column_editor(HWND page,panel_settings_data& data) {
     }
     if(edited.lock_width && (edited.fixed_width<1 || edited.fixed_width>4000)) {
         select_settings_page(GetParent(page),data,1);
-        MessageBoxW(page,L"Enter a locked column width from 1 to 4000 pixels.",L"Playlist column",MB_OK|MB_ICONINFORMATION);
+        MessageBoxW(page,L"请输入 1 到 4000 像素的锁定列宽。",L"播放列表列",MB_OK|MB_ICONINFORMATION);
         HWND list=GetDlgItem(page,IDC_SETTINGS_LIST);
         const int row=columns_lv_find(list,data.column);
         if(row>=0) start_inline_column_edit(page,data,row,data.column,col_tbl_width);
@@ -1822,7 +1822,7 @@ INT_PTR CALLBACK columns_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) 
                             const int pad_x=std::max(4,int(sub_rc.bottom-sub_rc.top)/4);
                             RECT txt_rc=sub_rc; txt_rc.left+=pad_x; txt_rc.right=std::max(txt_rc.left,txt_rc.right-pad_x);
                             SetTextColor(dc,c.lock_width?fg:muted);
-                            const auto text=std::to_wstring(std::max(0,column_display_width(c)))+L" px";
+                            const auto text=std::to_wstring(std::max(0,column_display_width(c)))+L" 像素";
                             DrawTextW(dc,text.c_str(),-1,&txt_rc,DT_RIGHT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS|DT_NOPREFIX);
                         }
                         RestoreDC(dc,saved);
@@ -1889,7 +1889,7 @@ INT_PTR CALLBACK columns_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) 
                     const bool target_grouped=hit.iSubItem==col_tbl_grouped;
                     bool& vis=column_visible_for_view(c,target_grouped,cur_grouped);
                     if(vis && std::count_if(columns.begin(),columns.end(),[&](const auto& other){return column_visible_for_view(other,target_grouped,cur_grouped);})==1) {
-                        MessageBoxW(wnd,L"At least one column must remain visible in each view.",L"Playlist column",MB_OK|MB_ICONINFORMATION);
+                        MessageBoxW(wnd,L"每个视图中至少要保留一列可见。",L"播放列表列",MB_OK|MB_ICONINFORMATION);
                         return TRUE;
                     }
                     vis=!vis;
@@ -1961,7 +1961,7 @@ INT_PTR CALLBACK columns_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) 
     HWND list=GetDlgItem(wnd,IDC_SETTINGS_LIST);
     if(command==IDC_SETTINGS_ADD && code==BN_CLICKED) {
         if(!commit_column_editor(wnd,*data) || data->state.columns.size()>=64) return TRUE;
-        column added{"New column","%title%",150}; added.percent=1000; added.shared_id=next_shared_id('c');
+        column added{"新建列","%title%",150}; added.percent=1000; added.shared_id=next_shared_id('c');
         added.other_visible=false; added.other_order=-1; added.other_width=150; added.other_percent=0;
         data->state.columns.push_back(std::move(added)); data->columns_changed=true;
         const int added_idx=int(data->state.columns.size())-1;
@@ -1973,7 +1973,7 @@ INT_PTR CALLBACK columns_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) 
     if(command==IDC_SETTINGS_COPY && code==BN_CLICKED) {
         if(data->column<0 || !commit_column_editor(wnd,*data) || data->state.columns.size()>=64 || size_t(data->column)>=data->state.columns.size()) return TRUE;
         column copied=data->state.columns[size_t(data->column)];
-        copied.title+=" (copy)";
+        copied.title+=" (副本)";
         copied.shared_id=next_shared_id('c');
         copied.other_visible=false; copied.other_order=-1; copied.other_percent=0;
         data->state.columns.push_back(std::move(copied)); data->columns_changed=true;
@@ -1988,7 +1988,7 @@ INT_PTR CALLBACK columns_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) 
         destroy_inline_column_editors(*data);
         const int index=data->column;
         if(const auto problem=column_delete_problem(data->state.columns,size_t(index))) {
-            MessageBoxW(wnd,problem,L"Playlist column",MB_OK|MB_ICONINFORMATION); return TRUE;
+            MessageBoxW(wnd,problem,L"播放列表列",MB_OK|MB_ICONINFORMATION); return TRUE;
         }
         // The deleted entry's unsaved edits are discarded, not validated.
         if(!data->state.columns[size_t(index)].shared_id.empty())
@@ -2019,7 +2019,7 @@ INT_PTR CALLBACK columns_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) 
 
 std::wstring group_list_label(const modern_playlist::group_pattern& pattern) {
     const auto label=wide(pattern.label.c_str());
-    return pattern.builtin?label+L"  (built-in)":label;
+    return pattern.builtin?label+L"  (内置)":label;
 }
 void load_group_appearance(HWND page,const modern_playlist::grouping_settings& groups) {
     SendDlgItemMessageW(page,IDC_GROUP_HEADER_ROWS,CB_SETCURSEL,std::clamp(groups.header_rows,2U,3U)-2,0);
@@ -2110,7 +2110,7 @@ bool commit_group_editor(HWND page,panel_settings_data& data) {
     else if(!failed && edited.show_headers && edited.key.empty()) failed=1301;
     if(failed) {
         select_settings_page(GetParent(page),data,2);
-        MessageBoxW(page,L"Enter a label. Group headers also require a group key and valid title formats.",L"Group pattern",MB_OK|MB_ICONWARNING);
+        MessageBoxW(page,L"请输入标签。分组标题还需要填写分组依据和有效的标题格式。",L"分组模板",MB_OK|MB_ICONWARNING);
         HWND target=GetDlgItem(page,failed);
         SetFocus(target);
         PostMessageW(page,page_reveal_message,reinterpret_cast<WPARAM>(target),0);
@@ -2131,7 +2131,7 @@ INT_PTR CALLBACK groups_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
         RECT client{}; GetClientRect(wnd,&client); data->content[2]=int(client.bottom);
         for(int id:{1300,1301,1302,1303,1304,1305,1306,1307,group_third_left,group_third_right}) SendDlgItemMessageW(wnd,id,EM_SETLIMITTEXT,16384,0);
         // Two-line and three-line headers (header_rows 2 and 3).
-        for(auto value:{L"Default",L"Larger"}) SendDlgItemMessageW(wnd,IDC_GROUP_HEADER_ROWS,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
+        for(auto value:{L"默认",L"较大"}) SendDlgItemMessageW(wnd,IDC_GROUP_HEADER_ROWS,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
         for(int control:group_size_controls) for(int offset=-2;offset<=4;++offset) {
             const auto label=std::to_wstring(offset);
             SendDlgItemMessageW(wnd,control,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label.c_str()));
@@ -2163,7 +2163,7 @@ INT_PTR CALLBACK groups_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
     if(command==IDC_SETTINGS_LIST && code==LBN_DBLCLK) { SetFocus(GetDlgItem(wnd,1300)); return TRUE; }
     if(command==IDC_SETTINGS_ADD && code==BN_CLICKED) {
         if(!commit_group_editor(wnd,*data) || groups.patterns.size()>=64) return TRUE;
-        modern_playlist::group_pattern added; added.label="New pattern"; added.playlist_filter.clear(); added.builtin=false;
+        modern_playlist::group_pattern added; added.label="新建模板"; added.playlist_filter.clear(); added.builtin=false;
         added.shared_id=next_shared_id('g');
         groups.patterns.push_back(std::move(added)); data->groups_changed=true;
         fill_group_list(wnd,*data,int(groups.patterns.size())-1);
@@ -2173,7 +2173,7 @@ INT_PTR CALLBACK groups_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
     if(command==IDC_SETTINGS_COPY && code==BN_CLICKED) {
         if(data->group<0 || !commit_group_editor(wnd,*data) || groups.patterns.size()>=64 || size_t(data->group)>=groups.patterns.size()) return TRUE;
         auto copied=groups.patterns[size_t(data->group)];
-        copied.label+=" (copy)";
+        copied.label+=" (副本)";
         copied.playlist_filter.clear();
         copied.builtin=false;
         copied.shared_id=next_shared_id('g');
@@ -2221,7 +2221,7 @@ INT_PTR CALLBACK search_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
         settings=reinterpret_cast<modern_playlist::search_settings*>(lp); SetWindowLongPtrW(wnd,DWLP_USER,lp);
         for(unsigned i=1;i<modern_playlist::search_field_count;++i)
             SendDlgItemMessageW(wnd,IDC_TYPING_FIELD,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(modern_playlist::search_fields[i].label));
-        SendDlgItemMessageW(wnd,IDC_TYPING_FIELD,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(L"Group key"));
+        SendDlgItemMessageW(wnd,IDC_TYPING_FIELD,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(L"分组依据"));
     }
     if((msg==WM_INITDIALOG || msg==page_load_message) && settings) {
         SendDlgItemMessageW(wnd,IDC_TYPING_FIELD,CB_SETCURSEL,settings->typing_field-1,0);
@@ -2281,7 +2281,7 @@ INT_PTR CALLBACK manager_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) 
 }
 // The zoom Apply or OK gives the panel, and whether there is one to reset.
 void update_zoom_controls(HWND wnd,const panel_settings_data& data) {
-    const auto label=L"Panel zoom: "+std::to_wstring(data.state.zoom_percent)+L"%";
+    const auto label=L"面板缩放："+std::to_wstring(data.state.zoom_percent)+L"%";
     SetDlgItemTextW(wnd,IDC_ZOOM_LEVEL,label.c_str());
     const HWND reset=GetDlgItem(wnd,IDC_ZOOM_RESET);
     // Disabling the focused button would leave focus nowhere; Panel Settings'
@@ -2300,7 +2300,7 @@ INT_PTR CALLBACK advanced_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp)
         data=reinterpret_cast<panel_settings_data*>(lp); SetWindowLongPtrW(wnd,DWLP_USER,lp);
         RECT client{}; GetClientRect(wnd,&client); data->content[6]=int(client.bottom);
         SendDlgItemMessageW(wnd,IDC_CHINESE_TAG_FIELDS,EM_SETLIMITTEXT,4096,0);
-        for(auto value : {L"Default",L"Thin"}) SendDlgItemMessageW(wnd,IDC_SCROLLBAR_STYLE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
+        for(auto value : {L"默认",L"细"}) SendDlgItemMessageW(wnd,IDC_SCROLLBAR_STYLE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
         EnumChildWindows(wnd,subclass_page_child,0);
         auto field=[](const char* name) { return L"%"+wide(name)+L"%"; };
         SetDlgItemTextW(wnd,IDC_GROUP_COUNT_FIELD,field(modern_playlist::group_track_count_field).c_str());
@@ -2360,10 +2360,10 @@ bool commit_settings_pages(HWND wnd,panel_settings_data& data) {
 constexpr char settings_file_tag[8]={'M','P','L','S','E','T','S','1'};
 bool choose_settings_file(HWND owner,bool save,std::wstring& path) {
     wchar_t buffer[MAX_PATH]{};
-    if(save) lstrcpynW(buffer,L"Modern Playlist settings.mpsettings",MAX_PATH);
+    if(save) lstrcpynW(buffer,L"现代播放列表设置.mpsettings",MAX_PATH);
     OPENFILENAMEW dialog{sizeof(dialog)};
     dialog.hwndOwner=owner; dialog.lpstrFile=buffer; dialog.nMaxFile=MAX_PATH;
-    dialog.lpstrFilter=L"Modern Playlist settings (*.mpsettings)\0*.mpsettings\0All files (*.*)\0*.*\0";
+    dialog.lpstrFilter=L"现代播放列表设置 (*.mpsettings)\0*.mpsettings\0所有文件 (*.*)\0*.*\0";
     dialog.lpstrDefExt=L"mpsettings";
     dialog.Flags=OFN_EXPLORER|OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST|(save?OFN_OVERWRITEPROMPT:OFN_FILEMUSTEXIST);
     if(!(save?GetSaveFileNameW(&dialog):GetOpenFileNameW(&dialog))) return false;
@@ -2430,7 +2430,7 @@ INT_PTR CALLBACK panel_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
             settings_dialog_hook=SetWindowsHookExW(WH_MSGFILTER,settings_mnemonics,nullptr,GetCurrentThreadId());
         }
         HWND tabs=GetDlgItem(wnd,IDC_PANEL_TABS);
-        for(auto label:{L"General",L"Columns",L"Groups",L"Playlist Manager",L"Search",L"Cover Background",L"Advanced && Help"}) {
+        for(auto label:{L"常规",L"列",L"分组",L"播放列表管理器",L"搜索",L"封面和背景",L"高级和帮助"}) {
             TCITEMW item{}; item.mask=TCIF_TEXT; item.pszText=const_cast<wchar_t*>(label);
             TabCtrl_InsertItem(tabs,TabCtrl_GetItemCount(tabs),&item);
         }
@@ -2476,8 +2476,8 @@ INT_PTR CALLBACK panel_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
             return TRUE;
         }
         if(LOWORD(wp)==IDC_PANEL_RESET) {
-            if(MessageBoxW(wnd,L"Reset every setting of this panel to its default? The defaults take effect when you click Apply or OK.",
-                L"Panel Settings",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES) return TRUE;
+            if(MessageBoxW(wnd,L"将此面板的所有设置重置为默认值？默认值将在你点击“应用”或“确定”后生效。",
+                L"面板设置",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES) return TRUE;
             data->state=panel_state{};
             data->deleted_column_ids.clear(); data->deleted_group_ids.clear();
             bool dummy=false; unsigned base=data->state.groups.pattern;
@@ -2489,15 +2489,15 @@ INT_PTR CALLBACK panel_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
             std::wstring path; std::string record;
             if(!choose_settings_file(wnd,false,path)) return TRUE;
             try {
-                if(!read_settings_file(path,record)) throw std::runtime_error("not a settings file");
+                if(!read_settings_file(path,record)) throw std::runtime_error("不是设置文件");
                 data->state=data->parse(record);
                 assign_legacy_shared_ids(data->state.columns,data->state.groups.patterns);
                 data->deleted_column_ids.clear(); data->deleted_group_ids.clear();
             } catch(const std::exception&) {
-                MessageBoxW(wnd,L"The file is not a valid Modern Playlist settings file.",L"Import settings",MB_OK|MB_ICONWARNING); return TRUE;
+                MessageBoxW(wnd,L"该文件不是有效的现代播放列表设置文件。",L"导入设置",MB_OK|MB_ICONWARNING); return TRUE;
             }
             reload_settings_pages(*data);
-            MessageBoxW(wnd,L"Settings imported. They take effect when you click Apply or OK.",L"Import settings",MB_OK|MB_ICONINFORMATION);
+            MessageBoxW(wnd,L"设置已导入。将在你点击“应用”或“确定”后生效。",L"导入设置",MB_OK|MB_ICONINFORMATION);
             return TRUE;
         }
         if(LOWORD(wp)==IDC_PANEL_EXPORT) {
@@ -2506,7 +2506,7 @@ INT_PTR CALLBACK panel_settings_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
             std::wstring path;
             if(!choose_settings_file(wnd,true,path)) return TRUE;
             if(!write_settings_file(path,data->serialize(data->state)))
-                MessageBoxW(wnd,L"The settings file could not be written.",L"Export settings",MB_OK|MB_ICONWARNING);
+                MessageBoxW(wnd,L"无法写入设置文件。",L"导出设置",MB_OK|MB_ICONWARNING);
             return TRUE;
         }
     }
@@ -2522,7 +2522,7 @@ search_filter::ptr create_query_filter(const char* query) {
 }
 
 struct autoplaylist_data {
-    std::string name="New Autoplaylist",query="ALL",sort="%album artist% | %album% | %discnumber% | %tracknumber%";
+    std::string name="新建智能列表",query="ALL",sort="%album artist% | %album% | %discnumber% | %tracknumber%";
     bool force=false;
     dialog_theme* theme=nullptr; // Dark mode while the dialog is open.
 };
@@ -2546,12 +2546,12 @@ INT_PTR CALLBACK autoplaylist_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
             edited.sort=utf8(window_text(GetDlgItem(wnd,IDC_AUTO_SORT)));
             edited.force=IsDlgButtonChecked(wnd,IDC_AUTO_FORCE)==BST_CHECKED;
             try {
-                if(edited.name.empty() || edited.query.empty()) throw std::runtime_error("Enter a name and query.");
+                if(edited.name.empty() || edited.query.empty()) throw std::runtime_error("请输入名称和查询。");
                 create_query_filter(edited.query.c_str());
                 titleformat_object::ptr script;
-                if(!edited.sort.empty() && !titleformat_compiler::get()->compile(script,edited.sort.c_str())) throw std::runtime_error("Invalid sort title format.");
+                if(!edited.sort.empty() && !titleformat_compiler::get()->compile(script,edited.sort.c_str())) throw std::runtime_error("无效的排序标题格式。");
                 *data=std::move(edited); EndDialog(wnd,IDOK);
-            } catch(const std::exception& e) { MessageBoxW(wnd,wide(e.what()).c_str(),L"Autoplaylist",MB_OK|MB_ICONWARNING); }
+            } catch(const std::exception& e) { MessageBoxW(wnd,wide(e.what()).c_str(),L"智能列表",MB_OK|MB_ICONWARNING); }
             return TRUE;
         }
     }
@@ -2614,9 +2614,9 @@ public:
         WNDCLASSW wc{}; wc.hInstance = core_api::get_my_instance(); wc.lpfnWndProc = window_proc;
         wc.lpszClassName = L"foo_modernplaylist.view"; wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
         RegisterClassW(&wc);
-        hwnd_ = CreateWindowExW(WS_EX_CONTROLPARENT, wc.lpszClassName, L"Modern Playlist",
+        hwnd_ = CreateWindowExW(WS_EX_CONTROLPARENT, wc.lpszClassName, L"现代播放列表",
             WS_CHILD | (visible ? WS_VISIBLE : 0) | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0,0,0,0,parent,nullptr,wc.hInstance,this);
-        if (!hwnd_) throw std::runtime_error("Cannot create Modern Playlist window");
+        if (!hwnd_) throw std::runtime_error("无法创建现代播放列表窗口");
         set_callback_flags(static_cast<t_uint32>(playlist_callback::flag_all));
         play_callback_reregister(play_callback::flag_on_playback_new_track | play_callback::flag_on_playback_stop | play_callback::flag_on_playback_pause | play_callback::flag_on_playback_time | play_callback::flag_on_playback_dynamic_info_track | play_callback::flag_on_playback_dynamic_info);
         queue_windows.push_back(hwnd_);
@@ -3098,7 +3098,7 @@ private:
         t_uint32 visible,group,locate,field,scope,color;
         p >> visible >> group >> locate >> field >> scope >> color;
         if(visible>1 || group>1 || locate>1 || field>=(version>=16?modern_playlist::search_field_count:4U) || scope>1 || color>0xffffff)
-            throw std::runtime_error("Invalid search settings");
+            throw std::runtime_error("无效的搜索设置");
         settings.visible=visible!=0; settings.typing_field=group?modern_playlist::search_field_count:1;
         settings.field=field; settings.scope=scope; settings.color=color; return settings;
     }
@@ -3113,49 +3113,49 @@ private:
         p >> aspect >> reflection >> artist >> s.margin >> s.source >> s.opacity >> s.blur >> s.mode >> s.region >> path;
         s.aspect=aspect!=0; s.artist=artist!=0; s.path=path.c_str();
         if(version<23) {
-            if(s.source>3 || s.mode>4 || s.region>2) throw std::runtime_error("Invalid legacy artwork settings");
+            if(s.source>3 || s.mode>4 || s.region>2) throw std::runtime_error("无效的旧版封面设置");
             if(s.mode!=1 && s.mode!=4) s.mode=4;
             if(s.region==2) s.region=1;
         }
         s.enabled=s.source!=0;
         if(version<29 && s.source==0) s.source=2; // Off keeps backgrounds disabled, with front cover selected.
-        if(aspect>1 || reflection>1 || artist>1 || !modern_playlist::valid_artwork(s)) throw std::runtime_error("Invalid artwork settings");
+        if(aspect>1 || reflection>1 || artist>1 || !modern_playlist::valid_artwork(s)) throw std::runtime_error("无效的封面设置");
         return s;
     }
     static void read_artwork_enabled(ui_element_config_parser& p,t_uint32 version,modern_playlist::artwork_settings& s) {
         if(version<29) return; // read_artwork already migrated the old Off/source choice.
         t_uint32 enabled; p >> enabled;
-        if(enabled>1) throw std::runtime_error("Invalid background enable flag");
+        if(enabled>1) throw std::runtime_error("无效的背景启用标志");
         s.enabled=enabled!=0;
     }
     static bool read_scrollbar(ui_element_config_parser& p,t_uint32 version) {
         if(version<13) return true;
         t_uint32 visible; p >> visible;
-        if(visible>1) throw std::runtime_error("Invalid scrollbar visibility");
+        if(visible>1) throw std::runtime_error("无效的滚动条可见性");
         return visible!=0;
     }
     static bool read_status(ui_element_config_parser& p,t_uint32 version) {
         if(version<14) return true;
         t_uint32 visible; p >> visible;
-        if(visible>1) throw std::runtime_error("Invalid status bar visibility");
+        if(visible>1) throw std::runtime_error("无效的状态栏可见性");
         return visible!=0;
     }
     static bool read_tooltip_target(ui_element_config_parser& p,t_uint32 version) {
         if(version<15) return true;
         t_uint32 selected; p >> selected;
-        if(selected>1) throw std::runtime_error("Invalid tooltip target");
+        if(selected>1) throw std::runtime_error("无效的提示目标");
         return selected!=0;
     }
     static bool read_rating_dots(ui_element_config_parser& p,t_uint32 version) {
         if(version<17) return false;
         t_uint32 dots; p >> dots;
-        if(dots>1) throw std::runtime_error("Invalid rating style");
+        if(dots>1) throw std::runtime_error("无效的等级样式");
         return dots!=0;
     }
     static bool read_group_artwork_in_header(ui_element_config_parser& p,t_uint32 version) {
         if(version<20) return true;
         t_uint32 header_artwork; p >> header_artwork;
-        if(header_artwork>1) throw std::runtime_error("Invalid group artwork placement");
+        if(header_artwork>1) throw std::runtime_error("无效的分组封面位置");
         return header_artwork!=0;
     }
     static void write_appearance(ui_element_config_builder& b,const modern_playlist::core_settings& core,const modern_playlist::grouping_settings& groups) {
@@ -3167,11 +3167,11 @@ private:
     static void read_appearance(ui_element_config_parser& p,t_uint32 version,modern_playlist::core_settings& core,modern_playlist::grouping_settings& groups) {
         if(version<21) return;
         t_uint32 enabled,height,rows; p >> enabled >> height >> rows;
-        if(enabled>1 || height<1 || height>300 || rows<2 || rows>3) throw std::runtime_error("Invalid row heights");
+        if(enabled>1 || height<1 || height>300 || rows<2 || rows>3) throw std::runtime_error("无效的行高");
         auto fonts=modern_playlist::default_group_fonts;
         for(size_t i=0;i<4;++i) {
             auto& font=fonts[i]; t_uint32 size,bold; p >> size >> bold;
-            if(size>6 || bold>1) throw std::runtime_error("Invalid group font");
+            if(size>6 || bold>1) throw std::runtime_error("无效的分组字体");
             font.size_offset=static_cast<int>(size)-2; font.bold=bold!=0;
         }
         core.minimum_row_height_enabled=enabled!=0; core.minimum_row_height=height;
@@ -3191,7 +3191,7 @@ private:
         t_uint32 enabled,filter,collapsed,automatic,minimum,extra,index,count;
         p >> enabled >> filter >> collapsed >> automatic >> minimum >> extra >> index >> count;
         if(enabled>1 || filter>1 || collapsed>1 || automatic>1 || minimum>100 || extra>100 || count<1 || count>64 || index>=count)
-            throw std::runtime_error("Invalid grouping settings");
+            throw std::runtime_error("无效的分组设置");
         settings.enabled=enabled!=0; settings.playlist_filter=filter!=0; settings.collapse_default=collapsed!=0; settings.autocollapse=automatic!=0;
         // Consume legacy padding counts without applying them. Artwork columns
         // still add the space they need using the current viewport geometry.
@@ -3199,13 +3199,13 @@ private:
         for(t_uint32 i=0;i<count;++i) {
             modern_playlist::group_pattern pattern;
             std::string* fields[]={&pattern.label,&pattern.key,&pattern.l1,&pattern.r1,&pattern.l2,&pattern.r2,&pattern.sort_order,&pattern.playlist_filter};
-            for(auto field:fields) { pfc::string8 text; p >> text; if(text.length()>16384) throw std::runtime_error("Group pattern too long"); *field=text.c_str(); }
+            for(auto field:fields) { pfc::string8 text; p >> text; if(text.length()>16384) throw std::runtime_error("分组模板过长"); *field=text.c_str(); }
             if(version>=19) {
                 t_uint32 headers; p >> headers;
-                if(headers>1) throw std::runtime_error("Invalid group header flag");
+                if(headers>1) throw std::runtime_error("无效的分组标题标志");
                 pattern.show_headers=headers!=0;
             }
-            if(pattern.label.empty() || (pattern.show_headers && pattern.key.empty())) throw std::runtime_error("Empty group pattern");
+            if(pattern.label.empty() || (pattern.show_headers && pattern.key.empty())) throw std::runtime_error("分组模板为空");
             if(pattern.r1=="[%date%]") pattern.r1=modern_playlist::group_pattern{}.r1;
             settings.patterns.push_back(std::move(pattern));
         }
@@ -3218,7 +3218,7 @@ private:
     static bool read_manager_position(ui_element_config_parser& p,t_uint32 version) {
         if(version<10) return false;
         t_uint32 bottom; p >> bottom;
-        if(bottom>1) throw std::runtime_error("Invalid manager position");
+        if(bottom>1) throw std::runtime_error("无效的播放列表管理器位置");
         return bottom!=0;
     }
     static void write_columns(ui_element_config_builder& b, const std::vector<column>& columns) {
@@ -3231,22 +3231,22 @@ private:
     }
     static std::vector<column> read_columns(ui_element_config_parser& p,t_uint32 version) {
         t_uint32 count; p >> count;
-        if (count == 0 || count > 64) throw std::runtime_error("Invalid column count");
+        if (count == 0 || count > 64) throw std::runtime_error("无效的列数");
         std::vector<column> loaded;
         for (t_uint32 i=0;i<count;++i) {
             pfc::string8 title, pattern; t_uint32 width, align, visible;
             p >> title >> pattern >> width >> align >> visible;
             if (width < 20 || width > 4000 || align > 2)
-                throw std::runtime_error("Invalid column dimensions");
+                throw std::runtime_error("无效的列尺寸");
             loaded.push_back({title.c_str(),pattern.c_str(),static_cast<int>(width),static_cast<int>(align),visible != 0});
             if (version>=7) {
                 pfc::string8 secondary; t_uint32 state; p >> secondary >> state;
-                if (state>1) throw std::runtime_error("Invalid column type");
+                if (state>1) throw std::runtime_error("无效的列类型");
                 loaded.back().secondary_pattern=secondary.c_str(); loaded.back().state=state!=0;
             } else if (pattern=="%title%") loaded.back().secondary_pattern="[%artist%]";
             if (version>=8) {
                 t_uint32 percent; pfc::string8 ref, sort; p >> percent >> ref >> sort;
-                if (percent>100000 || ref.length()>64 || sort.length()>16384) throw std::runtime_error("Invalid column metadata");
+                if (percent>100000 || ref.length()>64 || sort.length()>16384) throw std::runtime_error("无效的列元数据");
                 loaded.back().percent=static_cast<int>(percent); loaded.back().ref=ref.c_str(); loaded.back().sort_pattern=sort.c_str();
             } else loaded.back().ref=loaded.back().state?"State":"Text";
         }
@@ -3263,7 +3263,7 @@ private:
         std::vector<column> loaded,const GUID* active_id) {
         if(version<5 || version>=18) return loaded;
         t_uint32 count; p >> count;
-        if(count>65536) throw std::runtime_error("Invalid playlist layout count");
+        if(count>65536) throw std::runtime_error("无效的播放列表布局数");
         bool matched_active=false;
         // Select one shared layout. Consume all legacy records even after a
         // match, so the following panel settings stay aligned in the stream.
@@ -3286,12 +3286,12 @@ private:
         t_uint32 text,underline,separators,custom,color;
         p >> text >> underline >> separators >> custom >> color;
         if(text>1 || underline>1 || separators>1 || custom>1 || color>0xffffff)
-            throw std::runtime_error("Invalid tab appearance");
+            throw std::runtime_error("无效的标签外观");
         core.tab_highlight_text=text!=0; core.tab_underline=underline!=0; core.tab_separators=separators!=0;
         core.tab_custom_highlight=custom!=0; core.tab_highlight_color=color;
         if(version>=26) {
             t_uint32 colored; p >> colored;
-            if(colored>1) throw std::runtime_error("Invalid tab emoji color setting");
+            if(colored>1) throw std::runtime_error("无效的标签表情颜色设置");
             core.tab_color_emoji=colored!=0;
         }
     }
@@ -3301,7 +3301,7 @@ private:
     static void read_typing_search(ui_element_config_parser& p,t_uint32 version,modern_playlist::search_settings& search) {
         if(version<28) return;
         t_uint32 field; p >> field;
-        if(field<1 || field>modern_playlist::search_field_count) throw std::runtime_error("Invalid typing search field");
+        if(field<1 || field>modern_playlist::search_field_count) throw std::runtime_error("无效的键入搜索字段");
         search.typing_field=field;
     }
     static void write_tooltip_opacity(ui_element_config_builder& b,const modern_playlist::core_settings& core) {
@@ -3310,7 +3310,7 @@ private:
     static void read_tooltip_opacity(ui_element_config_parser& p,t_uint32 version,modern_playlist::core_settings& core) {
         if(version<30) return; // Older tooltips were opaque.
         t_uint32 alpha; p >> alpha;
-        if(alpha>255) throw std::runtime_error("Invalid tooltip opacity");
+        if(alpha>255) throw std::runtime_error("无效的提示不透明度");
         core.tooltip_alpha=alpha;
     }
     static void write_group_third_lines(ui_element_config_builder& b,const modern_playlist::grouping_settings& groups) {
@@ -3323,10 +3323,10 @@ private:
             return;
         }
         t_uint32 count; p >> count;
-        if(count!=groups.patterns.size()) throw std::runtime_error("Invalid third group header lines");
+        if(count!=groups.patterns.size()) throw std::runtime_error("无效的第三行分组标题行");
         for(auto& pattern:groups.patterns) {
             pfc::string8 left,right; p >> left >> right;
-            if(left.length()>16384 || right.length()>16384) throw std::runtime_error("Invalid third group header line");
+            if(left.length()>16384 || right.length()>16384) throw std::runtime_error("无效的第三行分组标题行");
             pattern.l3=left.c_str(); pattern.r3=right.c_str();
         }
     }
@@ -3336,7 +3336,7 @@ private:
     static void read_wheel_zoom(ui_element_config_parser& p,t_uint32 version,modern_playlist::core_settings& core) {
         if(version<35) { core.wheel_zoom=false; return; } // Off for older layouts too.
         t_uint32 enabled; p >> enabled;
-        if(enabled>1) throw std::runtime_error("Invalid zoom input setting");
+        if(enabled>1) throw std::runtime_error("无效的缩放输入设置");
         core.wheel_zoom=enabled!=0;
     }
     static void write_group_third_line_fonts(ui_element_config_builder& b,const modern_playlist::grouping_settings& groups) {
@@ -3349,7 +3349,7 @@ private:
         }
         for(size_t i=4;i<6;++i) {
             t_uint32 size,bold; p >> size >> bold;
-            if(size>6 || bold>1) throw std::runtime_error("Invalid group font");
+            if(size>6 || bold>1) throw std::runtime_error("无效的分组字体");
             groups.fonts[i].size_offset=static_cast<int>(size)-2; groups.fonts[i].bold=bold!=0;
         }
     }
@@ -3364,7 +3364,7 @@ private:
             return;
         }
         t_uint32 enabled,height; p >> enabled >> height;
-        if(enabled>1 || height<1 || height>300) throw std::runtime_error("Invalid grouped row height");
+        if(enabled>1 || height<1 || height>300) throw std::runtime_error("无效的分组行高");
         core.group_minimum_row_height_enabled=enabled!=0; core.group_minimum_row_height=height;
     }
     static void write_view_position(ui_element_config_builder& b,const modern_playlist::view_position& view) {
@@ -3377,7 +3377,7 @@ private:
         t_uint32 list, group, offset, tabs, tab_offset; p >> list >> group;
         for(auto& word:view.playlist) { t_uint32 value; p >> value; word=value; }
         p >> view.item >> offset >> tabs >> view.tab >> tab_offset;
-        if(list>1 || group>1 || tabs>1) throw std::runtime_error("Invalid view position");
+        if(list>1 || group>1 || tabs>1) throw std::runtime_error("无效的视图位置");
         view.list=list!=0; view.group=group!=0; view.tabs=tabs!=0;
         view.offset=static_cast<int32_t>(offset); view.tab_offset=static_cast<int32_t>(tab_offset);
     }
@@ -3387,7 +3387,7 @@ private:
     static void read_rating_spacing(ui_element_config_parser& p,t_uint32 version,modern_playlist::core_settings& core) {
         if(version<27) return;
         t_uint32 compact; p >> compact;
-        if(compact>1) throw std::runtime_error("Invalid rating spacing");
+        if(compact>1) throw std::runtime_error("无效的等级间距");
         core.rating_compact=compact!=0;
     }
     static std::array<uint32_t,4> guid_words(const GUID& id) {
@@ -3508,10 +3508,10 @@ private:
             return;
         }
         t_uint32 count; p >> count;
-        if(count!=settings.patterns.size()) throw std::runtime_error("Invalid group template origins");
+        if(count!=settings.patterns.size()) throw std::runtime_error("无效的分组模板来源");
         for(auto& pattern:settings.patterns) {
             t_uint32 builtin; p >> builtin;
-            if(builtin>1) throw std::runtime_error("Invalid group template origin");
+            if(builtin>1) throw std::runtime_error("无效的分组模板来源");
             pattern.builtin=builtin!=0;
         }
     }
@@ -3528,14 +3528,14 @@ private:
         t_uint32 truncated=0, show_ind=1, ind_style=0, count=0;
         p >> truncated >> show_ind >> ind_style >> count;
         if(truncated>1 || show_ind>1 || ind_style>1 || count!=columns.size())
-            throw std::runtime_error("Invalid column lock or tooltip settings");
+            throw std::runtime_error("无效的列锁定或悬停提示设置");
         core.truncated_tooltips=truncated!=0;
         if(core.truncated_tooltips) core.tooltips=false;
         core.show_column_lock_indicator=show_ind!=0;
         core.column_lock_indicator_style=ind_style;
         for(size_t i=0;i<count;++i) {
             t_uint32 locked=0, fixed=0; p >> locked >> fixed;
-            if(locked>1 || fixed>4000) throw std::runtime_error("Invalid column lock entry");
+            if(locked>1 || fixed>4000) throw std::runtime_error("无效的列锁定项");
             columns[i].lock_width=locked!=0;
             columns[i].fixed_width=int(fixed);
         }
@@ -3546,7 +3546,7 @@ private:
     static void read_v39_settings(ui_element_config_parser& p,t_uint32 version,modern_playlist::core_settings& core) {
         if(version<39) { core.thick_icon_strokes=false; return; }
         t_uint32 thick=0; p >> thick;
-        if(thick>1) throw std::runtime_error("Invalid icon stroke weight");
+        if(thick>1) throw std::runtime_error("无效的图标描边粗细");
         core.thick_icon_strokes=thick!=0;
     }
     static void write_v40_settings(ui_element_config_builder& b,const modern_playlist::artwork_settings& artwork) {
@@ -3555,7 +3555,7 @@ private:
     static void read_v40_settings(ui_element_config_parser& p,t_uint32 version,modern_playlist::artwork_settings& artwork) {
         if(version<40) { artwork.use_stub=false; return; }
         t_uint32 stub=0; p >> stub;
-        if(stub>1) throw std::runtime_error("Invalid stub image setting");
+        if(stub>1) throw std::runtime_error("无效的默认图像设置");
         artwork.use_stub=stub!=0;
     }
     static void write_v41_settings(ui_element_config_builder& b,const std::vector<column>& columns,const modern_playlist::grouping_settings& groups) {
@@ -3567,17 +3567,17 @@ private:
     static void read_v41_settings(ui_element_config_parser& p,t_uint32 version,std::vector<column>& columns,modern_playlist::grouping_settings& groups) {
         if(version<41) return;
         t_uint32 col_count=0; p >> col_count;
-        if(col_count!=columns.size()) throw std::runtime_error("Invalid shared column IDs");
+        if(col_count!=columns.size()) throw std::runtime_error("共享列 ID 无效");
         for(size_t i=0;i<col_count;++i) {
             pfc::string8 id; p >> id;
-            if(id.length()>modern_playlist::shared_catalog_id_limit) throw std::runtime_error("Invalid shared column ID");
+            if(id.length()>modern_playlist::shared_catalog_id_limit) throw std::runtime_error("共享列 ID 无效");
             columns[i].shared_id=id.c_str();
         }
         t_uint32 grp_count=0; p >> grp_count;
-        if(grp_count!=groups.patterns.size()) throw std::runtime_error("Invalid shared group IDs");
+        if(grp_count!=groups.patterns.size()) throw std::runtime_error("共享分组 ID 无效");
         for(size_t i=0;i<grp_count;++i) {
             pfc::string8 id; p >> id;
-            if(id.length()>modern_playlist::shared_catalog_id_limit) throw std::runtime_error("Invalid shared group ID");
+            if(id.length()>modern_playlist::shared_catalog_id_limit) throw std::runtime_error("共享分组 ID 无效");
             groups.patterns[i].shared_id=id.c_str();
         }
     }
@@ -3587,7 +3587,7 @@ private:
     static void read_v42_settings(ui_element_config_parser& p,t_uint32 version,modern_playlist::core_settings& core) {
         if(version<42) { core.rounded_corners=false; return; }
         t_uint32 rounded=0; p >> rounded;
-        if(rounded>1) throw std::runtime_error("Invalid corner style");
+        if(rounded>1) throw std::runtime_error("无效的边角样式");
         core.rounded_corners=rounded!=0;
     }
     static void write_v43_settings(ui_element_config_builder& b,const panel_state& s) {
@@ -3630,7 +3630,7 @@ private:
           >> compact_search >> header_bold >> cols_grouped >> count;
         if(center_single>1 || full_font>1 || always_div>1 || search_mode>1 || cn_menu>1 ||
            cn_fields.length()>4096 || compact_search>1 || header_bold>1 || cols_grouped>1 || count!=columns.size())
-            throw std::runtime_error("Invalid v43 settings");
+            throw std::runtime_error("v43 设置无效");
         s.core.center_single_line_extra=center_single!=0;
         s.core.extra_line_full_font=full_font!=0;
         s.core.always_show_header_dividers=always_div!=0;
@@ -3645,7 +3645,7 @@ private:
             p >> show_sort >> other_vis >> other_ord >> other_w >> other_pct;
             if(show_sort>1 || other_vis>1 || (other_ord!=0xffffffffU && other_ord>4096) ||
                other_w<20 || other_w>4000 || other_pct>100000)
-                throw std::runtime_error("Invalid v43 column settings");
+                throw std::runtime_error("v43 列设置无效");
             columns[i].show_in_sort=show_sort!=0;
             columns[i].other_visible=other_vis!=0;
             columns[i].other_order=other_ord==0xffffffffU?-1:int(other_ord);
@@ -3661,7 +3661,7 @@ private:
     static void read_v44_settings(ui_element_config_parser& p,t_uint32 version,modern_playlist::core_settings& core) {
         if(version<44) { core.thin_scrollbar=false; return; }
         t_uint32 thin=0; p >> thin;
-        if(thin>1) throw std::runtime_error("Invalid scrollbar style");
+        if(thin>1) throw std::runtime_error("无效的滚动条样式");
         core.thin_scrollbar=thin!=0;
     }
     static ui_element_config::ptr write_state(const panel_state& s) {
@@ -3708,7 +3708,7 @@ private:
     static panel_state read_state(ui_element_config::ptr config) {
         panel_state s;
         ui_element_config_parser p(config); t_uint32 version; p >> version;
-        if (version < 1 || version > 44) throw std::runtime_error("Invalid column configuration");
+        if (version < 1 || version > 44) throw std::runtime_error("无效的列配置");
         auto loaded=read_columns(p,version);
         t_uint32 tabs=0, fit=1;
         if (version >= 2) p >> tabs;
@@ -3722,20 +3722,20 @@ private:
             loaded=read_legacy_playlist_columns(p,version,std::move(loaded),have_active?&active_id:nullptr);
         }
         t_uint32 zoom=100;
-        if (version >= 6) { p >> zoom; if (zoom < 50 || zoom > 250) throw std::runtime_error("Invalid zoom"); }
+        if (version >= 6) { p >> zoom; if (zoom < 50 || zoom > 250) throw std::runtime_error("无效的缩放"); }
         auto& core=s.core;
         if (version>=7) {
             t_uint32 enqueue, alternating, parity, extra, derived, tips, selection, focus, delay; pfc::string8 pattern;
             p >> enqueue >> alternating >> parity >> extra >> derived >> tips >> selection >> focus >> delay >> pattern;
             if (enqueue>1 || alternating>1 || parity>1 || extra>1 || derived>1 || tips>1 || selection>255 || focus>255 || delay<100 || delay>5000 || pattern.length()>16384)
-                throw std::runtime_error("Invalid playlist settings");
+                throw std::runtime_error("无效的播放列表设置");
             core.enqueue_on_double_click=enqueue!=0; core.alternating=alternating!=0; core.group_parity=parity!=0;
             core.extra_line=extra!=0; core.derived_extra_color=derived!=0; core.tooltips=tips!=0;
             core.selection_alpha=selection; core.focus_alpha=focus; core.tooltip_delay=delay; core.tooltip_pattern=pattern.c_str();
             migrate_tooltip_pattern(core.tooltip_pattern);
             if (version>=8) {
                 t_uint32 header, alignment; p >> header >> alignment;
-                if (header>1 || alignment>1) throw std::runtime_error("Invalid header settings");
+                if (header>1 || alignment>1) throw std::runtime_error("无效的标题设置");
                 s.show_header=header!=0; s.headers_follow_alignment=alignment!=0;
             }
         }
@@ -3751,12 +3751,12 @@ private:
         read_appearance(p,version,core,s.groups);
         if(version>=22) {
             t_uint32 hidden; p >> hidden;
-            if(hidden>1) throw std::runtime_error("Invalid tab close visibility");
+            if(hidden>1) throw std::runtime_error("无效的标签关闭按钮可见性");
             core.hide_tab_close=hidden!=0;
         }
         if(version>=23) {
             t_uint32 dimming; p >> dimming;
-            if(dimming>255) throw std::runtime_error("Invalid image dimming");
+            if(dimming>255) throw std::runtime_error("无效的图片变暗");
             s.artwork.dimming=dimming;
         }
         read_group_origins(p,version,s.groups);
@@ -3810,7 +3810,7 @@ private:
         if (config.is_valid() && config->get_data_size()) try {
             state=read_state(config);
         } catch (const std::exception&) {
-            console::print("Modern Playlist: invalid saved layout; using default settings.");
+            console::print("现代播放列表：保存的布局无效；将使用默认设置。");
             state=panel_state{};
         }
         columns_=std::move(state.columns); core_=state.core; grouping_=std::move(state.groups);
@@ -4128,7 +4128,7 @@ private:
         const HFONT host=callback_.is_valid()?callback_->query_font_ex(role):nullptr;
         if (!host || !GetObjectW(host,sizeof(lf),&lf)) {
             lf.lfHeight=-scale(13); lf.lfWeight=FW_NORMAL;
-            lf.lfQuality=CLEARTYPE_QUALITY; lstrcpyW(lf.lfFaceName,L"Segoe UI");
+            lf.lfQuality=CLEARTYPE_QUALITY; lstrcpyW(lf.lfFaceName,L"Microsoft YaHei UI");
         }
         else lf.lfHeight=MulDiv(lf.lfHeight,zoom_percent_,100);
         if (bold) lf.lfWeight=preferred_header_bold_weight(lf);
@@ -4915,7 +4915,7 @@ private:
         RegisterClassW(&wc);
         HWND owner=GetAncestor(hwnd_,GA_ROOT);
         if(!owner) owner=hwnd_;
-        tab_list_popup_=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,wc.lpszClassName,L"Playlists",
+        tab_list_popup_=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,wc.lpszClassName,L"播放列表",
             WS_POPUP,0,0,0,0,owner,nullptr,wc.hInstance,this);
         if(!tab_list_popup_) return;
         tab_list_open_=true; if(button_visible) InvalidateRect(tab_list_,nullptr,FALSE);
@@ -5244,7 +5244,7 @@ private:
         viewport_style_.search_mode=core_.search_mode;
         if(list_) modern_playlist::configure_playlist_viewport(list_,viewport_style_);
         if(search_mode_btn_) {
-            const wchar_t* label=core_.search_mode?L"Search mode (active)":L"Search mode";
+            const wchar_t* label=core_.search_mode?L"搜索模式（激活）":L"搜索模式";
             if(window_text(search_mode_btn_)!=label) SetWindowTextW(search_mode_btn_,label);
             InvalidateRect(search_mode_btn_,nullptr,FALSE);
         }
@@ -5659,11 +5659,11 @@ private:
             if(window_text(button)==text) return;
             SetWindowTextW(button,text); InvalidateRect(button,nullptr,FALSE);
         };
-        if(ungrouped_view_) label(ungrouped_view_,grouped?L"Ungrouped view":L"Ungrouped view (active)");
+        if(ungrouped_view_) label(ungrouped_view_,grouped?L"未分组视图":L"未分组视图（活动）");
         if(grouped_view_) {
             EnableWindow(grouped_view_,std::any_of(grouping_.patterns.begin(),grouping_.patterns.end(),
                 [](const auto& pattern){return pattern.show_headers;}));
-            label(grouped_view_,grouped?L"Grouped view (active)":L"Grouped view");
+            label(grouped_view_,grouped?L"分组视图（活动）":L"分组视图");
         }
     }
     void set_grouped_view(bool grouped) {
@@ -5842,9 +5842,9 @@ private:
         if (col.state) {
             if (row>=row_data_.size()) return;
             const auto& state=row_data_[row];
-            if (state.playing) text=state.paused?"Paused":"Playing";
+            if (state.playing) text=state.paused?"已暂停":"正在播放";
             if (!state.queue_positions.empty()) {
-                if (text.length()) text << "; "; text << "Queue: ";
+                if (text.length()) text << "; "; text << "队列：";
                 text << utf8(modern_playlist::queue_position_text(state.queue_positions)).c_str();
             }
             return;
@@ -6206,7 +6206,7 @@ private:
                 applied_query_=window_text(search_);
             } else {
                 const bool is_library_search = active_ < pm->get_playlist_count() &&
-                    active_ == pm->find_playlist("Media Library Search");
+                    active_ == pm->find_playlist("媒体库搜索");
                 if (!is_library_search) {
                     KillTimer(hwnd_,search_timer);
                     cancel_search_history();
@@ -6241,7 +6241,7 @@ private:
             } else {
                 search_match_count_text_.clear();
                 search_status_is_error_=false;
-                banner_notice=L"Search: "+error;
+                banner_notice=L"搜索："+error;
             }
         } else {
             search_status_is_error_=false;
@@ -6249,7 +6249,7 @@ private:
             if(!applied_query_.empty()) {
                 if(!search_settings_.scope) {
                     next_count=modern_playlist::format_search_match_count(filtered_rows_.size());
-                } else if(active_<pm->get_playlist_count() && active_==pm->find_playlist("Media Library Search") &&
+                } else if(active_<pm->get_playlist_count() && active_==pm->find_playlist("媒体库搜索") &&
                           library_search_match_count_.has_value()) {
                     next_count=modern_playlist::format_search_match_count(*library_search_match_count_);
                 }
@@ -6343,7 +6343,7 @@ private:
     void update_search_action() {
         if(!search_action_) return;
         // Setting a button's text erases and repaints it at once; skip no-ops.
-        const wchar_t* label=GetWindowTextLengthW(search_)?L"Clear search":L"Search history";
+        const wchar_t* label=GetWindowTextLengthW(search_)?L"清除搜索":L"搜索历史";
         if(window_text(search_action_)!=label) SetWindowTextW(search_action_,label);
         InvalidateRect(search_action_,nullptr,FALSE);
     }
@@ -6472,7 +6472,7 @@ private:
         m.check_w=search_history_compact_?scale(16):0;
         const int max_w=std::max(scale(200),std::min(int(work.right-work.left)-scale(16),scale(420)));
         const unsigned cur_field=std::min<unsigned>(search_settings_.field,modern_playlist::search_field_count-1);
-        const std::wstring field_label=std::wstring(L"Search field (")+modern_playlist::search_fields[cur_field].label+L")";
+        const std::wstring field_label=std::wstring(L"搜索字段（")+modern_playlist::search_fields[cur_field].label+L"）";
         int content_w=scale(200);
         if(HDC dc=GetDC(hwnd_)) {
             auto old=SelectObject(dc,default_font_);
@@ -6487,8 +6487,8 @@ private:
                     content_w=std::max(content_w,left_pad+text_w(modern_playlist::search_scopes[i])+m.pad_x);
                 content_w=std::max(content_w,left_pad+text_w(field_label)+scale(20)+m.pad_x);
             }
-            content_w=std::max(content_w,left_pad+text_w(L"Query syntax help")+m.pad_x);
-            content_w=std::max(content_w,left_pad+text_w(L"Clear history")+m.pad_x);
+            content_w=std::max(content_w,left_pad+text_w(L"搜索查询语法帮助")+m.pad_x);
+            content_w=std::max(content_w,left_pad+text_w(L"清除搜索历史记录")+m.pad_x);
             for(size_t i=0;i<search_history_items_.size() && i<modern_playlist::max_search_history;++i) {
                 const auto label=wide(search_history_items_[i].c_str());
                 content_w=std::max(content_w,left_pad+text_w(label)+scale(8)+m.close_w+scale(6));
@@ -6512,7 +6512,7 @@ private:
             m.separators.push_back(y+m.sep_h/2);
             y+=m.sep_h;
         }
-        m.rows.push_back({{left,y,right,y+m.row_h},{},search_popup_kind::help,true,false,0,L"Query syntax help"});
+        m.rows.push_back({{left,y,right,y+m.row_h},{},search_popup_kind::help,true,false,0,L"搜索查询语法帮助"});
         y+=m.row_h;
         m.separators.push_back(y+m.sep_h/2);
         y+=m.sep_h;
@@ -6527,7 +6527,7 @@ private:
             m.separators.push_back(y+m.sep_h/2);
             y+=m.sep_h;
         }
-        m.rows.push_back({{left,y,right,y+m.row_h},{},search_popup_kind::clear_history,!search_history_items_.empty(),false,0,L"Clear history"});
+        m.rows.push_back({{left,y,right,y+m.row_h},{},search_popup_kind::clear_history,!search_history_items_.empty(),false,0,L"清除搜索历史记录"});
         y+=m.row_h+m.pad_y+1;
         m.height=std::min(int(work.bottom-work.top),y);
         return m;
@@ -6727,7 +6727,7 @@ private:
             wc.lpszClassName=L"foo_modernplaylist.search_field_subpopup"; wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
             RegisterClassW(&wc);
             search_field_subhover_=-1; search_field_subtracking_=false;
-            search_field_subpopup_=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,wc.lpszClassName,L"Search field",
+            search_field_subpopup_=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,wc.lpszClassName,L"搜索字段",
                 WS_POPUP,x,y,m.width,m.height,search_history_popup_,nullptr,wc.hInstance,this);
         }
         if(!search_field_subpopup_) return;
@@ -6986,7 +6986,7 @@ private:
         HWND owner=GetAncestor(hwnd_,GA_ROOT);
         if(!owner) owner=hwnd_;
         search_history_popup_=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,wc.lpszClassName,
-            compact?L"Search options":L"Search history",
+            compact?L"搜索选项":L"搜索历史",
             WS_POPUP,0,0,0,0,owner,nullptr,wc.hInstance,this);
         if(!search_history_popup_) return;
         search_history_open_=true; InvalidateRect(search_action_,nullptr,FALSE);
@@ -7055,7 +7055,7 @@ private:
         KillTimer(hwnd_,incremental_timer); incremental_.clear(); update_search_visuals();
     }
     const wchar_t* grouping_tooltip_label(HWND button) const {
-        return button==ungrouped_view_?L"Show tracks without groups":button==grouped_view_?L"Show grouped tracks":L"Sort tracks";
+        return button==ungrouped_view_?L"以未分组方式显示":button==grouped_view_?L"以分组方式显示":L"曲目排序";
     }
     void hide_grouping_tooltip() {
         grouping_tooltip_target_=nullptr;
@@ -7322,11 +7322,11 @@ private:
                 const auto matches=search_items(library,applied_query_);
                 for(size_t i=0;i<matches.size();++i) if(matches[i]) results.add_item(library[i]);
                 auto pm=playlist_manager::get();
-                auto target=pm->find_playlist("Media Library Search");
+                auto target=pm->find_playlist("媒体库搜索");
                 if(target!=pfc::infinite_size && (!playlist_allows(target,playlist_lock::filter_add|playlist_lock::filter_remove) || modern_playlist::special_reserved(target)))
-                    throw std::runtime_error("Media Library Search is locked; its contents were left unchanged.");
-                if(target==pfc::infinite_size) target=pm->create_playlist("Media Library Search",pfc::infinite_size,pfc::infinite_size);
-                if(target==pfc::infinite_size) throw std::runtime_error("Cannot create Media Library Search.");
+                    throw std::runtime_error("“媒体库搜索”已锁定，搜索结果未写入。");
+                if(target==pfc::infinite_size) target=pm->create_playlist("媒体库搜索",pfc::infinite_size,pfc::infinite_size);
+                if(target==pfc::infinite_size) throw std::runtime_error("无法创建“媒体库搜索”播放列表。");
                 results=library_search_order(results,target);
                 library_search_match_count_=results.get_count();
                 pm->playlist_undo_backup(target);
@@ -7346,7 +7346,7 @@ private:
                 } else {
                     search_match_count_text_.clear();
                     search_status_is_error_=false;
-                    notice(L"Search: "+err);
+                    notice(L"搜索："+err);
                 }
                 update_search_visuals();
                 layout();
@@ -7370,7 +7370,7 @@ private:
         size_t index=grouping_.pattern;
         // Switching to the playlist applies its filter assignment (refresh()).
         if(target!=active_ && grouping_.enabled && grouping_.playlist_filter)
-            index=modern_playlist::matching_pattern(grouping_.patterns,"Media Library Search",group_base_pattern_,group_list_order(grouping_.patterns));
+            index=modern_playlist::matching_pattern(grouping_.patterns,"媒体库搜索",group_base_pattern_,group_list_order(grouping_.patterns));
         if(index>=grouping_.patterns.size()) return results;
         const auto& pattern=grouping_.patterns[index];
         if(!pattern.show_headers || pattern.sort_order.empty() || results.get_count()<2) return results;
@@ -7383,8 +7383,8 @@ private:
         return sorted;
     }
     void append_search_menu(HMENU menu) {
-        AppendMenuW(menu,MF_STRING|(search_settings_.visible?MF_CHECKED:0),500,L"Show search row\tF3");
-        AppendMenuW(menu,MF_STRING|(core_.search_mode?MF_CHECKED:0),501,L"Search mode");
+        AppendMenuW(menu,MF_STRING|(search_settings_.visible?MF_CHECKED:0),500,L"显示搜索栏\tF3");
+        AppendMenuW(menu,MF_STRING|(core_.search_mode?MF_CHECKED:0),501,L"搜索模式");
     }
     bool search_command(int command) {
         if(command==500) { toggle_search(); update_search_visuals(); return true; }
@@ -7517,7 +7517,7 @@ private:
         if (FAILED(OleGetClipboard(object.receive_ptr()))) return;
         metadb_handle_list incoming;
         if (FAILED(ole_interaction::get()->parse_dataobject_immediate(object,incoming))) {
-            show_paste_notice(L"Paste tracks copied from foobar2000. Use Add files for other files."); return;
+            show_paste_notice(L"请粘贴从 foobar2000 复制的曲目。其他文件请使用“添加文件”。"); return;
         }
         clear_paste_notice();
         auto pm = playlist_manager::get(); pm->playlist_undo_backup(active_);
@@ -7591,7 +7591,7 @@ private:
     void show_drag_badge(size_t count) {
         hide_drag_badge();
         if(!hwnd_ || destroying_) return;
-        drag_badge_count_=std::to_wstring(count)+(count==1?L" track":L" tracks");
+        drag_badge_count_=std::to_wstring(count)+L" 首";
         drag_badge_drop_={};
         const auto layout=layout_drag_badge();
         drag_badge_=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW|WS_EX_TOPMOST,
@@ -7772,7 +7772,7 @@ private:
                         (manager->playlist_lock_get_filter_mask(index)&playlist_lock::filter_add)) return;
                     if(list_target) {
                         metadb_handle_list current; manager->playlist_get_all_items(index,current);
-                        if(!same_items(current,*original)) { console::warning("Modern Playlist: drop cancelled because destination contents changed while loading."); return; }
+                        if(!same_items(current,*original)) { console::warning("现代播放列表：由于加载期间目标内容发生变化，拖放已取消。"); return; }
                     }
                 } else index=manager->create_playlist_autoname();
                 if(index==pfc::infinite_size) return;
@@ -7796,7 +7796,7 @@ private:
             if(!drop_targets_.add(window,[this,window](IDataObject* data,DWORD keys,POINTL point,DWORD allowed,bool commit) {
                 ui_element_instance::ptr keep_alive=this;
                 return receive_track_drop(window,data,keys,point,allowed,commit);
-            },[this] { clear_track_drop(); })) console::warning("Modern Playlist: could not register an OLE drop target.");
+            },[this] { clear_track_drop(); })) console::warning("现代播放列表：无法注册 OLE 拖放目标。");
         }
     }
     void crop_tracks() {
@@ -7831,7 +7831,7 @@ private:
         if(pending_ || destroying_) return;
         const auto fields=modern_playlist::parse_tag_field_list(core_.chinese_tag_convert_fields);
         if(fields.empty()) {
-            show_status_notice(L"No tag fields configured for Chinese conversion.");
+            show_status_notice(L"未配置用于简繁转换的标签字段。");
             return;
         }
         metadb_handle_list tracks;
@@ -7845,7 +7845,7 @@ private:
             auto filter=fb2k::service_new<chinese_tag_filter>(fields,to_traditional);
             metadb_io_v2::get()->update_info_async(tracks,filter,hwnd_,metadb_io_v2::op_flag_delay_ui,nullptr);
         } catch(const std::exception& e) {
-            popup_message::g_show(e.what(),"Modern Playlist: Chinese tag conversion failed");
+            popup_message::g_show(e.what(),"现代播放列表：标签简繁转换失败");
         }
     }
     void track_menu(POINT pt) {
@@ -7888,17 +7888,17 @@ private:
         // Empty playlist area (no selected tracks): show lightweight fallback menu.
         HMENU menu=CreatePopupMenu(), view=CreatePopupMenu();
         auto flags=[](bool allowed) -> UINT { return MF_STRING|(allowed?0:MF_GRAYED); };
-        AppendMenuW(view,MF_STRING,13,L"Panel Settings…");
-        AppendMenuW(view,MF_STRING|(core_.extra_line?MF_CHECKED:0),14,L"Show Row Extra-Line Infos");
-        AppendMenuW(view,MF_STRING|(show_scrollbar_?MF_CHECKED:0),508,L"Show scrollbar");
-        AppendMenuW(view,MF_STRING|(show_status_?MF_CHECKED:0),509,L"Show status bar");
-        AppendMenuW(view,MF_STRING|(artwork_.enabled?MF_CHECKED:0),510,L"Enable cover background");
-        AppendMenuW(view,MF_STRING|(show_header_?MF_CHECKED:0),9,L"Show column headers\tCtrl+T");
+        AppendMenuW(view,MF_STRING,13,L"面板设置...");
+        AppendMenuW(view,MF_STRING|(core_.extra_line?MF_CHECKED:0),14,L"显示附加行信息");
+        AppendMenuW(view,MF_STRING|(show_scrollbar_?MF_CHECKED:0),508,L"显示滚动条");
+        AppendMenuW(view,MF_STRING|(show_status_?MF_CHECKED:0),509,L"显示状态栏");
+        AppendMenuW(view,MF_STRING|(artwork_.enabled?MF_CHECKED:0),510,L"启用封面背景");
+        AppendMenuW(view,MF_STRING|(show_header_?MF_CHECKED:0),9,L"显示列标题\tCtrl+T");
         append_search_menu(view); append_groups_menu(view);
-        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(view),L"View");
-        AppendMenuW(menu,MF_STRING,12,L"Show playback queue");
+        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(view),L"面板选项");
+        AppendMenuW(menu,MF_STRING,12,L"显示播放队列");
         AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(menu,flags(accepts_tracks(active_)),8,L"Paste\tCtrl+V");
+        AppendMenuW(menu,flags(accepts_tracks(active_)),8,L"粘贴\tCtrl+V");
         const int command=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,pt.x,pt.y,0,hwnd_,nullptr);
         DestroyMenu(menu);
         if (!command || destroying_) return;
@@ -7926,7 +7926,7 @@ private:
     void click_column_header(int logical) {
         if(logical<0 || static_cast<size_t>(logical)>=visible_columns_.size()) return;
         if(!pending_ && is_forced_autoplaylist(active_)) {
-            show_status_notice(L"Autoplaylist (forced sorting)",true);
+            show_status_notice(L"智能列表 (强制排序)",true);
             return;
         }
         sort(logical);
@@ -7962,7 +7962,7 @@ private:
     void fill_sort_menu(HMENU menu) {
         const UINT allowed=MF_STRING|(can_sort()?0:MF_GRAYED);
         if(grouping_.active()) {
-            AppendMenuW(menu,grouping_.patterns[grouping_.pattern].sort_order.empty()?MF_STRING|MF_GRAYED:allowed,600,L"Apply Group Sorting");
+            AppendMenuW(menu,grouping_.patterns[grouping_.pattern].sort_order.empty()?MF_STRING|MF_GRAYED:allowed,600,L"应用分组排序");
             AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
         }
         std::vector<std::wstring> names; std::vector<size_t> order;
@@ -7970,14 +7970,14 @@ private:
         for(size_t i=0;i<columns_.size() && i<64;++i) if(sortable(columns_[i]) && columns_[i].show_in_sort) order.push_back(i);
         std::stable_sort(order.begin(),order.end(),[&](size_t a,size_t b) { return natural_less(names[a],names[b]); });
         for(const auto i:order) {
-            auto label=L"Sort by "+names[i];
+            auto label=L"排序按"+names[i];
             for(size_t at=0;(at=label.find(L'&',at))!=std::wstring::npos;at+=2) label.insert(at,1,L'&');
             AppendMenuW(menu,allowed,610+UINT(i),label.c_str());
         }
         if(!order.empty()) AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(menu,allowed,601,L"Sort by File Path");
-        AppendMenuW(menu,allowed,602,L"Randomize");
-        AppendMenuW(menu,allowed,603,L"Reverse");
+        AppendMenuW(menu,allowed,601,L"排序按文件路径");
+        AppendMenuW(menu,allowed,602,L"随机");
+        AppendMenuW(menu,allowed,603,L"反向");
     }
     bool sort_command(int command) {
         if(command<600 || command>=610+64 || (command>603 && command<610)) return false;
@@ -8201,7 +8201,7 @@ private:
         if(active) {
             if(hwnd_) { KillTimer(hwnd_,zoom_indicator_timer); KillTimer(hwnd_,status_notice_timer); }
             zoom_shown_=false;
-            status_notice_=L"Column width locked"; status_notice_lock_=true;
+            status_notice_=L"列宽已锁定"; status_notice_lock_=true;
             if(status_) InvalidateRect(status_,nullptr,FALSE);
         } else {
             hide_status_notice();
@@ -8283,34 +8283,34 @@ private:
         };
         HMENU menu=id_base?CreatePopupMenu():target_menu;
         HMENU create=CreatePopupMenu(), presets=CreatePopupMenu();
-        AppendMenuW(create,MF_STRING,1,L"New Playlist\tCtrl+N");
-        AppendMenuW(create,MF_STRING,6,L"New Autoplaylist...");
-        const char* names[]={"Tracks never played","Tracks played in the last 5 days","Tracks unrated","Tracks rated 3 to 5","Tracks rated 4","Tracks rated 5","Loved Tracks"};
+        AppendMenuW(create,MF_STRING,1,L"新建播放列表\tCtrl+N");
+        AppendMenuW(create,MF_STRING,6,L"新建智能列表...");
+        const char* names[]={"从未播放","近5天播放","未评级的音轨","评级为 3-5","评级为 4","评级为 5","喜爱的音轨"};
         for(int i=0;i<7;++i) AppendMenuW(presets,MF_STRING,100+i,wide(names[i]).c_str());
-        AppendMenuW(create,MF_POPUP,reinterpret_cast<UINT_PTR>(presets),L"Pre-defined Autoplaylist");
+        AppendMenuW(create,MF_POPUP,reinterpret_cast<UINT_PTR>(presets),L"预设智能列表");
         AppendMenuW(create,MF_SEPARATOR,0,nullptr);
         using kind=modern_playlist::special_playlist;
-        AppendMenuW(create,MF_STRING|(modern_playlist::special_enabled(kind::library)?MF_CHECKED:0),20,L"Media Library (first playlist)");
-        AppendMenuW(create,MF_STRING|(modern_playlist::special_enabled(kind::history)?MF_CHECKED:0),21,L"Historic (played tracks)");
-        AppendMenuW(create,MF_STRING|(modern_playlist::special_enabled(kind::queue)?MF_CHECKED:0),22,L"Queue Content (read-only)");
-        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(create),index>=0?L"Insert...":L"Add...");
-        AppendMenuW(menu,MF_STRING,7,L"Load a Playlist...");
+        AppendMenuW(create,MF_STRING|(modern_playlist::special_enabled(kind::library)?MF_CHECKED:0),20,L"媒体库 (固定在最前)");
+        AppendMenuW(create,MF_STRING|(modern_playlist::special_enabled(kind::history)?MF_CHECKED:0),21,L"播放历史");
+        AppendMenuW(create,MF_STRING|(modern_playlist::special_enabled(kind::queue)?MF_CHECKED:0),22,L"播放队列 (只读)");
+        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(create),index>=0?L"插入...":L"添加...");
+        AppendMenuW(menu,MF_STRING,7,L"载入播放列表...");
         AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
         if(index>=0) {
-            AppendMenuW(menu,MF_STRING|(accepts_tracks(index)?0:MF_GRAYED),11,L"Add files...");
-            AppendMenuW(menu,MF_STRING|(accepts_tracks(index)?0:MF_GRAYED),12,L"Add folder...");
-            AppendMenuW(menu,flags(playlist_lock::filter_rename,true),2,L"Rename\tF2");
-            AppendMenuW(menu,MF_STRING|(modern_playlist::can_close_playlist(index)?0:MF_GRAYED),3,L"Remove");
+            AppendMenuW(menu,MF_STRING|(accepts_tracks(index)?0:MF_GRAYED),11,L"添加文件...");
+            AppendMenuW(menu,MF_STRING|(accepts_tracks(index)?0:MF_GRAYED),12,L"添加文件夹...");
+            AppendMenuW(menu,flags(playlist_lock::filter_rename,true),2,L"重命名\tF2");
+            AppendMenuW(menu,MF_STRING|(modern_playlist::can_close_playlist(index)?0:MF_GRAYED),3,L"移除");
             // One lock covers item edits, renaming and removal. Autoplaylists and
             // playlists another owner has locked cannot take it.
             AppendMenuW(menu,MF_STRING|(modern_playlist::user_locked(index)?MF_CHECKED:0)|
-                (modern_playlist::can_toggle_user_lock(index)?0:MF_GRAYED),27,L"Lock");
-            AppendMenuW(menu,MF_STRING,9,L"Duplicate");
-            AppendMenuW(menu,MF_STRING,8,L"Save this Playlist...");
+                (modern_playlist::can_toggle_user_lock(index)?0:MF_GRAYED),27,L"锁定");
+            AppendMenuW(menu,MF_STRING,9,L"创建副本");
+            AppendMenuW(menu,MF_STRING,8,L"保存此播放列表...");
             if(automatic) {
                 auto client=autoplaylist_manager::get()->query_client(index);
                 autoplaylist_client_v2::ptr v2; const bool supported=!client->service_query_t(v2) || v2->show_ui_available();
-                AppendMenuW(menu,MF_STRING|((!supported || reserved)?MF_GRAYED:0),10,L"Autoplaylist properties...");
+                AppendMenuW(menu,MF_STRING|((!supported || reserved)?MF_GRAYED:0),10,L"智能列表属性...");
             }
             if(grouping_.playlist_filter) {
                 AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
@@ -8320,7 +8320,7 @@ private:
                 const auto assigned=modern_playlist::inspect_playlist_filter(grouping_.patterns,raw_name.c_str(),order);
                 const bool has_exact=assigned.match==modern_playlist::playlist_filter_match::exact;
                 if(has_exact) {
-                    AppendMenuW(filter_menu,MF_STRING,399,L"Remove Playlist Filter");
+                    AppendMenuW(filter_menu,MF_STRING,399,L"移除播放列表过滤");
                     AppendMenuW(filter_menu,MF_SEPARATOR,0,nullptr);
                 }
                 const UINT first_pos=has_exact?2U:0U;
@@ -8334,17 +8334,17 @@ private:
                     ++count;
                 }
                 if(checked_pos!=UINT(-1) && count>0) CheckMenuRadioItem(filter_menu,first_pos,first_pos+count-1,checked_pos,MF_BYPOSITION);
-                AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(filter_menu),L"Set Group Playlist Filter");
+                AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(filter_menu),L"设置此列表分组依据");
             }
             AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
             const bool pin=modern_playlist::library_pinned(index);
-            AppendMenuW(menu,MF_STRING|((pin || index==0 || modern_playlist::library_pinned(index-1))?MF_GRAYED:0),4,L"Move left");
-            AppendMenuW(menu,MF_STRING|((pin || size_t(index+1)>=pm->get_playlist_count())?MF_GRAYED:0),5,L"Move right");
+            AppendMenuW(menu,MF_STRING|((pin || index==0 || modern_playlist::library_pinned(index-1))?MF_GRAYED:0),4,L"左移");
+            AppendMenuW(menu,MF_STRING|((pin || size_t(index+1)>=pm->get_playlist_count())?MF_GRAYED:0),5,L"右移");
         }
-        AppendMenuW(menu,MF_STRING,23,L"Sort playlists by name (ascending)");
-        AppendMenuW(menu,MF_STRING,24,L"Sort playlists by name (descending)");
+        AppendMenuW(menu,MF_STRING,23,L"按名称排序 (升序)");
+        AppendMenuW(menu,MF_STRING,24,L"按名称排序 (降序)");
         AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(menu,MF_STRING,26,L"Panel Settings...");
+        AppendMenuW(menu,MF_STRING,26,L"面板设置...");
         if(id_base) {
             offset_menu_ids(menu,id_base);
             append_menu_items(target_menu,menu);
@@ -8357,7 +8357,7 @@ private:
         const GUID target=ctx.tab_guid;
         auto pm=playlist_manager_v5::get();
         using kind=modern_playlist::special_playlist;
-        const char* names[]={"Tracks never played","Tracks played in the last 5 days","Tracks unrated","Tracks rated 3 to 5","Tracks rated 4","Tracks rated 5","Loved Tracks"};
+        const char* names[]={"从未播放","近5天播放","未评级的音轨","评级为 3-5","评级为 4","评级为 5","喜爱的音轨"};
         const char* queries[]={"%play_count% MISSING OR %play_count% IS 0","%last_played% DURING LAST 5 DAYS","%rating% MISSING OR %rating% IS 0","%rating% GREATER 2 AND %rating% LESS 6","%rating% IS 4","%rating% IS 5","%mood% GREATER 0"};
         if(command==26) { edit_core_settings(3); return; }
         const auto resolved=index>=0?pm->find_playlist_by_guid(target):pfc::infinite_size;
@@ -8379,7 +8379,7 @@ private:
             if(index>=0 && before==pfc::infinite_size) return;
             // Say why nothing was created, instead of only in the console.
             try { create_autoplaylist(data,before); }
-            catch(const std::exception& error) { popup_message::g_show(error.what(),"Modern Playlist: autoplaylist not created"); }
+            catch(const std::exception& error) { popup_message::g_show(error.what(),"现代播放列表：智能列表创建失败"); }
             return;
         }
         if(resolved==pfc::infinite_size) return;
@@ -8406,7 +8406,7 @@ private:
         }
         if(command==9) {
             metadb_handle_list tracks; pm->playlist_get_all_items(resolved,tracks);
-            pfc::string8 name; pm->playlist_get_name(resolved,name); name << " (copy)";
+            pfc::string8 name; pm->playlist_get_name(resolved,name); name << " (副本)";
             const auto copy=pm->create_playlist(name.c_str(),name.length(),resolved+1);
             if(copy!=pfc::infinite_size) { pm->playlist_insert_items(copy,0,tracks,bit_array_false()); pm->set_active_playlist(copy); }
         }
@@ -8428,9 +8428,9 @@ private:
     }
     void append_groups_menu(HMENU menu) {
         HMENU groups=CreatePopupMenu(), patterns=CreatePopupMenu();
-        AppendMenuW(groups,MF_STRING|(grouping_.enabled?MF_CHECKED:0),300,L"Enable Groups");
-        AppendMenuW(groups,MF_STRING|(grouping_.playlist_filter?MF_CHECKED:0),301,L"Enable Playlist Filter");
-        AppendMenuW(groups,MF_STRING|(grouping_.artwork_in_header?MF_CHECKED:0),312,L"Display artwork in group headers");
+        AppendMenuW(groups,MF_STRING|(grouping_.enabled?MF_CHECKED:0),300,L"启用分组");
+        AppendMenuW(groups,MF_STRING|(grouping_.playlist_filter?MF_CHECKED:0),301,L"启用播放列表过滤");
+        AppendMenuW(groups,MF_STRING|(grouping_.artwork_in_header?MF_CHECKED:0),312,L"在分组标题中显示封面");
         // An assigned pattern grays the choices, not the submenu, so the
         // pattern in use stays visible with its radio mark.
         const bool assigned=group_pattern_locked();
@@ -8441,20 +8441,20 @@ private:
             AppendMenuW(patterns,MF_STRING|(assigned?MF_GRAYED:0),400+i,wide(grouping_.patterns[i].label.c_str()).c_str());
         }
         if(!order.empty()) CheckMenuRadioItem(patterns,0,UINT(order.size()-1),current,MF_BYPOSITION);
-        AppendMenuW(groups,MF_POPUP,reinterpret_cast<UINT_PTR>(patterns),L"Change Group Pattern");
-        AppendMenuW(groups,MF_STRING|(grouping_.patterns[grouping_.pattern].show_headers && playlist_allows(active_,playlist_lock::filter_reorder)?0:MF_GRAYED),302,L"Apply Group Sorting");
-        AppendMenuW(groups,MF_STRING,303,L"Collapse All"); AppendMenuW(groups,MF_STRING,304,L"Expand All");
-        AppendMenuW(groups,MF_STRING|(grouping_.collapse_default?MF_CHECKED:0),305,L"Collapse groups by default");
-        AppendMenuW(groups,MF_STRING|(grouping_.autocollapse?MF_CHECKED:0),306,L"Auto-collapse non-playing groups");
+        AppendMenuW(groups,MF_POPUP,reinterpret_cast<UINT_PTR>(patterns),L"更改分组模板");
+        AppendMenuW(groups,MF_STRING|(grouping_.patterns[grouping_.pattern].show_headers && playlist_allows(active_,playlist_lock::filter_reorder)?0:MF_GRAYED),302,L"应用分组排序");
+        AppendMenuW(groups,MF_STRING,303,L"全部折叠"); AppendMenuW(groups,MF_STRING,304,L"全部展开");
+        AppendMenuW(groups,MF_STRING|(grouping_.collapse_default?MF_CHECKED:0),305,L"默认折叠分组");
+        AppendMenuW(groups,MF_STRING|(grouping_.autocollapse?MF_CHECKED:0),306,L"自动折叠非播放分组");
         // Opens the inline template editor on Panel Settings -> Groups.
         AppendMenuW(groups,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(groups,MF_STRING,307,L"More...");
-        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(groups),L"Groups");
+        AppendMenuW(groups,MF_STRING,307,L"更多...");
+        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(groups),L"分组");
     }
     void apply_group_sort() {
         if(pending_ || !grouping_.patterns[grouping_.pattern].show_headers || filtered_rows_.empty() || grouping_.patterns[grouping_.pattern].sort_order.empty()) return;
         auto pm=playlist_manager::get();
-        if(pm->playlist_lock_get_filter_mask(active_)&playlist_lock::filter_reorder) { show_status_notice(L"This playlist does not allow reordering."); return; }
+        if(pm->playlist_lock_get_filter_mask(active_)&playlist_lock::filter_reorder) { show_status_notice(L"此播放列表不允许重新排序。"); return; }
         metadb_handle_list tracks; for(auto i:filtered_rows_) tracks.add_item(items_[i]);
         std::vector<t_size> sorted(filtered_rows_.size());
         metadb_handle_list_helper::sort_by_format_get_order(tracks,sorted.data(),group_sort_,nullptr,1);
@@ -8530,25 +8530,25 @@ private:
             AppendMenuW(column_items,flags,100+i,column_names[i].c_str());
         }
         AppendMenuW(column_items,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(column_items,MF_STRING,15,L"More...");
-        AppendMenuW(header_items,MF_STRING|(show_header_?MF_CHECKED:0),11,L"Show column headers\tCtrl+T");
-        AppendMenuW(header_items,MF_STRING|(headers_follow_alignment_?MF_CHECKED:0),12,L"Headers follow content alignment");
-        AppendMenuW(header_items,MF_STRING|(header_bold_?MF_CHECKED:0),17,L"Bold column headers");
-        AppendMenuW(header_items,MF_STRING|(show_tabs_?MF_CHECKED:0),5,L"Show playlist tabs\tTab");
-        AppendMenuW(header_items,MF_STRING|(manager_bottom_?MF_CHECKED:0),14,L"Playlist manager below playlist");
-        AppendMenuW(menu,MF_STRING,8,L"Panel Settings…");
-        AppendMenuW(menu,MF_STRING|(core_.extra_line?MF_CHECKED:0),7,L"Show Row Extra-Line Infos");
-        AppendMenuW(menu,MF_STRING|(show_scrollbar_?MF_CHECKED:0),508,L"Show scrollbar");
-        AppendMenuW(menu,MF_STRING|(show_status_?MF_CHECKED:0),509,L"Show status bar");
+        AppendMenuW(column_items,MF_STRING,15,L"更多...");
+        AppendMenuW(header_items,MF_STRING|(show_header_?MF_CHECKED:0),11,L"显示列标题\tCtrl+T");
+        AppendMenuW(header_items,MF_STRING|(headers_follow_alignment_?MF_CHECKED:0),12,L"列标题跟随内容对齐");
+        AppendMenuW(header_items,MF_STRING|(header_bold_?MF_CHECKED:0),17,L"列标题加粗");
+        AppendMenuW(header_items,MF_STRING|(show_tabs_?MF_CHECKED:0),5,L"显示播放列表标签\tTab");
+        AppendMenuW(header_items,MF_STRING|(manager_bottom_?MF_CHECKED:0),14,L"播放列表标签显示在下方");
+        AppendMenuW(menu,MF_STRING,8,L"面板设置...");
+        AppendMenuW(menu,MF_STRING|(core_.extra_line?MF_CHECKED:0),7,L"显示附加行信息");
+        AppendMenuW(menu,MF_STRING|(show_scrollbar_?MF_CHECKED:0),508,L"显示滚动条");
+        AppendMenuW(menu,MF_STRING|(show_status_?MF_CHECKED:0),509,L"显示状态栏");
         append_search_menu(menu);
-        AppendMenuW(menu,MF_STRING|(artwork_.enabled?MF_CHECKED:0),510,L"Enable cover background");
+        AppendMenuW(menu,MF_STRING|(artwork_.enabled?MF_CHECKED:0),510,L"启用封面背景");
         AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(menu,MF_STRING|(play_control::get()->is_playing()?0:MF_GRAYED),9,L"Show NOW Playing");
-        AppendMenuW(menu,MF_STRING,16,L"Refresh artwork\tF5");
+        AppendMenuW(menu,MF_STRING|(play_control::get()->is_playing()?0:MF_GRAYED),9,L"显示正在播放项目");
+        AppendMenuW(menu,MF_STRING,16,L"刷新封面\tF5");
         AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(header_items),L"Header Bar");
+        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(header_items),L"标题栏");
         append_groups_menu(menu);
-        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(column_items),L"Columns");
+        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(column_items),L"列");
         if(id_base) {
             offset_menu_ids(menu,id_base);
             append_menu_items(target_menu,menu);
@@ -9374,14 +9374,14 @@ private:
         case WM_CREATE: {
             auto instance=core_api::get_my_instance();
             // Clip children: the strip's buffered paint must not cover the rename box.
-            tabs_=CreateWindowExW(0,L"STATIC",L"Playlist manager",WS_CHILD|WS_TABSTOP|WS_CLIPCHILDREN|SS_NOTIFY,0,0,0,0,hwnd_,nullptr,instance,nullptr);
+            tabs_=CreateWindowExW(0,L"STATIC",L"播放列表管理器",WS_CHILD|WS_TABSTOP|WS_CLIPCHILDREN|SS_NOTIFY,0,0,0,0,hwnd_,nullptr,instance,nullptr);
             add_=CreateWindowExW(0,L"BUTTON",L"+",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(10),instance,nullptr);
-            reveal_active_=CreateWindowExW(0,L"BUTTON",L"Show playing playlist",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(20),instance,nullptr);
-            tab_list_=CreateWindowExW(0,L"BUTTON",L"Show all playlists",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(12),instance,nullptr);
-            status_=CreateWindowExW(0,L"STATIC",L"No active playlist",WS_CHILD|SS_OWNERDRAW|SS_NOTIFY,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(17),instance,nullptr);
-            search_mode_btn_=CreateWindowExW(0,L"BUTTON",core_.search_mode?L"Search mode (active)":L"Search mode",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(25),instance,nullptr);
-            sort_az_=CreateWindowExW(0,L"BUTTON",L"Sort playlists by name (ascending)",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(18),instance,nullptr);
-            sort_za_=CreateWindowExW(0,L"BUTTON",L"Sort playlists by name (descending)",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(19),instance,nullptr);
+            reveal_active_=CreateWindowExW(0,L"BUTTON",L"显示正在播放的播放列表",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(20),instance,nullptr);
+            tab_list_=CreateWindowExW(0,L"BUTTON",L"显示所有播放列表",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(12),instance,nullptr);
+            status_=CreateWindowExW(0,L"STATIC",L"无活动播放列表",WS_CHILD|SS_OWNERDRAW|SS_NOTIFY,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(17),instance,nullptr);
+            search_mode_btn_=CreateWindowExW(0,L"BUTTON",core_.search_mode?L"搜索模式（激活）":L"搜索模式",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(25),instance,nullptr);
+            sort_az_=CreateWindowExW(0,L"BUTTON",L"按名称排序 (升序)",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(18),instance,nullptr);
+            sort_za_=CreateWindowExW(0,L"BUTTON",L"按名称排序 (降序)",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(19),instance,nullptr);
             search_is_richedit_=false;
             if(richedit_module()) {
                 search_=CreateWindowExW(0,MSFTEDIT_CLASS,L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|ES_AUTOHSCROLL,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(11),instance,nullptr);
@@ -9398,12 +9398,12 @@ private:
                 search_=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|ES_AUTOHSCROLL,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(11),instance,nullptr);
                 SendMessageW(search_,EM_SETLIMITTEXT,16384,0);
             }
-            search_action_=CreateWindowExW(0,L"BUTTON",L"Search history",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(23),instance,nullptr);
-            search_field_=CreateWindowExW(0,L"COMBOBOX",L"Search field",WS_CHILD|WS_CLIPSIBLINGS|WS_TABSTOP|CBS_DROPDOWNLIST|CBS_OWNERDRAWFIXED|CBS_HASSTRINGS,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(15),instance,nullptr);
-            search_scope_=CreateWindowExW(0,L"COMBOBOX",L"Search scope",WS_CHILD|WS_CLIPSIBLINGS|WS_TABSTOP|CBS_DROPDOWNLIST|CBS_OWNERDRAWFIXED|CBS_HASSTRINGS,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(16),instance,nullptr);
-            ungrouped_view_=CreateWindowExW(0,L"BUTTON",L"Ungrouped view",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(21),instance,nullptr);
-            grouped_view_=CreateWindowExW(0,L"BUTTON",L"Grouped view",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(22),instance,nullptr);
-            sort_tracks_=CreateWindowExW(0,L"BUTTON",L"Sort tracks",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(24),instance,nullptr);
+            search_action_=CreateWindowExW(0,L"BUTTON",L"搜索历史",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(23),instance,nullptr);
+            search_field_=CreateWindowExW(0,L"COMBOBOX",L"搜索字段",WS_CHILD|WS_CLIPSIBLINGS|WS_TABSTOP|CBS_DROPDOWNLIST|CBS_OWNERDRAWFIXED|CBS_HASSTRINGS,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(15),instance,nullptr);
+            search_scope_=CreateWindowExW(0,L"COMBOBOX",L"搜索范围",WS_CHILD|WS_CLIPSIBLINGS|WS_TABSTOP|CBS_DROPDOWNLIST|CBS_OWNERDRAWFIXED|CBS_HASSTRINGS,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(16),instance,nullptr);
+            ungrouped_view_=CreateWindowExW(0,L"BUTTON",L"未分组视图",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(21),instance,nullptr);
+            grouped_view_=CreateWindowExW(0,L"BUTTON",L"分组视图",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(22),instance,nullptr);
+            sort_tracks_=CreateWindowExW(0,L"BUTTON",L"曲目排序",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(24),instance,nullptr);
             WNDCLASSW tip_wc{}; tip_wc.hInstance=instance; tip_wc.lpfnWndProc=grouping_tooltip_proc;
             tip_wc.lpszClassName=L"foo_modernplaylist.grouping_tooltip"; tip_wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
             RegisterClassW(&tip_wc);
@@ -9412,7 +9412,7 @@ private:
             for(const auto& field:modern_playlist::search_fields) SendMessageW(search_field_,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(field.label));
             for(auto label:modern_playlist::search_scopes) SendMessageW(search_scope_,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label));
             list_=modern_playlist::create_playlist_viewport(hwnd_,instance);
-            if (!list_) throw std::runtime_error("Cannot create playlist viewport");
+            if (!list_) throw std::runtime_error("无法创建播放列表视图");
             notice_=CreateWindowExW(0,L"STATIC",L"",WS_CHILD|SS_LEFT,0,0,0,0,hwnd_,nullptr,instance,nullptr);
             // Resolve nested controls once, before installing subclasses.
             header_=ListView_GetHeader(list_);
@@ -9603,7 +9603,7 @@ private:
                     rect.right=std::max(int(rect.left),notice_left-scale(12));
                 } else if(zoom_shown_) {
                     // While zooming, the zoom at the right; the count keeps the rest.
-                    const auto zoom=L"Zoom: "+std::to_wstring(zoom_percent_)+L"%";
+                    const auto zoom=L"缩放："+std::to_wstring(zoom_percent_)+L"%";
                     DrawTextW(draw->hDC,zoom.c_str(),int(zoom.size()),&rect,DT_RIGHT|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
                     SIZE size{}; GetTextExtentPoint32W(draw->hDC,zoom.c_str(),int(zoom.size()),&size);
                     rect.right=std::max(rect.left,rect.right-int(size.cx)-scale(12));
@@ -9813,7 +9813,7 @@ private:
                         const auto kind=ref=="Mood"?modern_playlist::special_column::mood:ref=="Rating"?modern_playlist::special_column::rating:modern_playlist::special_column::none;
                         if(kind!=modern_playlist::special_column::none && request.value>=0 && request.value<=(kind==modern_playlist::special_column::mood?1:5)) {
                             try { modern_playlist::write_special_column(hwnd_,items_[rows_[request.row]],kind,request.value); }
-                            catch(const std::exception& error) { popup_message::g_show(error.what(),"Modern Playlist: metadata update failed"); }
+                            catch(const std::exception& error) { popup_message::g_show(error.what(),"现代播放列表：元数据更新失败"); }
                         }
                     }
                     return 0;
@@ -10961,20 +10961,20 @@ struct mp_contextmenu_helper {
     }
     static contextmenu_item_node_root* build_view_popup(const std::shared_ptr<mp_track_menu_state>& state) {
         auto& p=*state->panel;
-        auto* root=new mp_ctx_root_popup("View");
-        root->add(std::make_unique<mp_ctx_leaf>("Panel Settings\xE2\x80\xA6",0,guarded_action(state,true,[](playlist_view& v){ v.edit_core_settings(); })));
-        root->add(std::make_unique<mp_ctx_leaf>("Show Row Extra-Line Infos",checked_flag(p.core_.extra_line),guarded_action(state,true,[](playlist_view& v){ v.core_.extra_line=!v.core_.extra_line; v.theme(); v.layout(); })));
-        root->add(std::make_unique<mp_ctx_leaf>("Show scrollbar",checked_flag(p.show_scrollbar_),guarded_action(state,true,[](playlist_view& v){ v.show_scrollbar_=!v.show_scrollbar_; v.theme(); v.fit_columns(); })));
-        root->add(std::make_unique<mp_ctx_leaf>("Show status bar",checked_flag(p.show_status_),guarded_action(state,true,[](playlist_view& v){ v.toggle_status(); })));
-        root->add(std::make_unique<mp_ctx_leaf>("Enable cover background",checked_flag(p.artwork_.enabled),guarded_action(state,true,[](playlist_view& v){ v.toggle_background(); })));
-        root->add(std::make_unique<mp_ctx_leaf>("Show column headers\tCtrl+T",checked_flag(p.show_header_),guarded_action(state,true,[](playlist_view& v){ v.toggle_header(); })));
-        root->add(std::make_unique<mp_ctx_leaf>("Show search row",checked_flag(p.search_settings_.visible),guarded_action(state,false,[](playlist_view& v){ v.toggle_search(); v.update_search_visuals(); })));
-        root->add(std::make_unique<mp_ctx_leaf>("Search mode",checked_flag(p.core_.search_mode),guarded_action(state,false,[](playlist_view& v){ v.toggle_search_mode(); })));
-        auto groups=std::make_unique<mp_ctx_popup>("Groups");
-        groups->add(std::make_unique<mp_ctx_leaf>("Enable Groups",checked_flag(p.grouping_.enabled),guarded_action(state,true,[](playlist_view& v){ v.group_command(300); })));
-        groups->add(std::make_unique<mp_ctx_leaf>("Enable Playlist Filter",checked_flag(p.grouping_.playlist_filter),guarded_action(state,true,[](playlist_view& v){ v.group_command(301); })));
-        groups->add(std::make_unique<mp_ctx_leaf>("Display artwork in group headers",checked_flag(p.grouping_.artwork_in_header),guarded_action(state,true,[](playlist_view& v){ v.group_command(312); })));
-        auto patterns=std::make_unique<mp_ctx_popup>("Change Group Pattern");
+        auto* root=new mp_ctx_root_popup("面板选项");
+        root->add(std::make_unique<mp_ctx_leaf>("面板设置\xE2\x80\xA6",0,guarded_action(state,true,[](playlist_view& v){ v.edit_core_settings(); })));
+        root->add(std::make_unique<mp_ctx_leaf>("显示附加行信息",checked_flag(p.core_.extra_line),guarded_action(state,true,[](playlist_view& v){ v.core_.extra_line=!v.core_.extra_line; v.theme(); v.layout(); })));
+        root->add(std::make_unique<mp_ctx_leaf>("显示滚动条",checked_flag(p.show_scrollbar_),guarded_action(state,true,[](playlist_view& v){ v.show_scrollbar_=!v.show_scrollbar_; v.theme(); v.fit_columns(); })));
+        root->add(std::make_unique<mp_ctx_leaf>("显示状态栏",checked_flag(p.show_status_),guarded_action(state,true,[](playlist_view& v){ v.toggle_status(); })));
+        root->add(std::make_unique<mp_ctx_leaf>("启用封面背景",checked_flag(p.artwork_.enabled),guarded_action(state,true,[](playlist_view& v){ v.toggle_background(); })));
+        root->add(std::make_unique<mp_ctx_leaf>("显示列标题\tCtrl+T",checked_flag(p.show_header_),guarded_action(state,true,[](playlist_view& v){ v.toggle_header(); })));
+        root->add(std::make_unique<mp_ctx_leaf>("显示搜索栏",checked_flag(p.search_settings_.visible),guarded_action(state,false,[](playlist_view& v){ v.toggle_search(); v.update_search_visuals(); })));
+        root->add(std::make_unique<mp_ctx_leaf>("搜索模式",checked_flag(p.core_.search_mode),guarded_action(state,false,[](playlist_view& v){ v.toggle_search_mode(); })));
+        auto groups=std::make_unique<mp_ctx_popup>("分组");
+        groups->add(std::make_unique<mp_ctx_leaf>("启用分组",checked_flag(p.grouping_.enabled),guarded_action(state,true,[](playlist_view& v){ v.group_command(300); })));
+        groups->add(std::make_unique<mp_ctx_leaf>("启用播放列表过滤",checked_flag(p.grouping_.playlist_filter),guarded_action(state,true,[](playlist_view& v){ v.group_command(301); })));
+        groups->add(std::make_unique<mp_ctx_leaf>("在分组标题中显示封面",checked_flag(p.grouping_.artwork_in_header),guarded_action(state,true,[](playlist_view& v){ v.group_command(312); })));
+        auto patterns=std::make_unique<mp_ctx_popup>("更改分组模板");
         const bool assigned=p.group_pattern_locked();
         const auto order=group_list_order(p.grouping_.patterns);
         for(const auto idx:order) {
@@ -10987,26 +10987,26 @@ struct mp_contextmenu_helper {
         const bool can_group_sort=p.grouping_.pattern<p.grouping_.patterns.size() &&
             p.grouping_.patterns[p.grouping_.pattern].show_headers &&
             p.playlist_allows(p.active_,playlist_lock::filter_reorder);
-        groups->add(std::make_unique<mp_ctx_leaf>("Apply Group Sorting",enabled_flag(can_group_sort),guarded_action(state,true,[](playlist_view& v){ v.group_command(302); })));
-        groups->add(std::make_unique<mp_ctx_leaf>("Collapse All",0,guarded_action(state,true,[](playlist_view& v){ v.group_command(303); })));
-        groups->add(std::make_unique<mp_ctx_leaf>("Expand All",0,guarded_action(state,true,[](playlist_view& v){ v.group_command(304); })));
-        groups->add(std::make_unique<mp_ctx_leaf>("Collapse groups by default",checked_flag(p.grouping_.collapse_default),guarded_action(state,true,[](playlist_view& v){ v.group_command(305); })));
-        groups->add(std::make_unique<mp_ctx_leaf>("Auto-collapse non-playing groups",checked_flag(p.grouping_.autocollapse),guarded_action(state,true,[](playlist_view& v){ v.group_command(306); })));
+        groups->add(std::make_unique<mp_ctx_leaf>("应用分组排序",enabled_flag(can_group_sort),guarded_action(state,true,[](playlist_view& v){ v.group_command(302); })));
+        groups->add(std::make_unique<mp_ctx_leaf>("全部折叠",0,guarded_action(state,true,[](playlist_view& v){ v.group_command(303); })));
+        groups->add(std::make_unique<mp_ctx_leaf>("全部展开",0,guarded_action(state,true,[](playlist_view& v){ v.group_command(304); })));
+        groups->add(std::make_unique<mp_ctx_leaf>("默认折叠分组",checked_flag(p.grouping_.collapse_default),guarded_action(state,true,[](playlist_view& v){ v.group_command(305); })));
+        groups->add(std::make_unique<mp_ctx_leaf>("自动折叠非播放分组",checked_flag(p.grouping_.autocollapse),guarded_action(state,true,[](playlist_view& v){ v.group_command(306); })));
         groups->add(std::make_unique<mp_ctx_sep>());
-        groups->add(std::make_unique<mp_ctx_leaf>("More...",0,guarded_action(state,true,[](playlist_view& v){ v.edit_core_settings(2); })));
+        groups->add(std::make_unique<mp_ctx_leaf>("更多...",0,guarded_action(state,true,[](playlist_view& v){ v.edit_core_settings(2); })));
         root->add(std::move(groups));
         return root;
     }
     static contextmenu_item_node_root* build_selection_popup(const std::shared_ptr<mp_track_menu_state>& state) {
         auto& p=*state->panel;
         const bool can_remove=p.accepts_tracks(p.active_,playlist_lock::filter_remove);
-        auto* root=new mp_ctx_root_popup("Selection\xE2\x80\xA6");
-        root->add(std::make_unique<mp_ctx_leaf>("Crop",enabled_flag(can_remove),guarded_action(state,true,[](playlist_view& v){ v.crop_tracks(); })));
-        root->add(std::make_unique<mp_ctx_leaf>("Remove\tDelete",enabled_flag(can_remove),guarded_action(state,true,[](playlist_view& v){ v.remove_tracks(); })));
-        auto add=std::make_unique<mp_ctx_popup>("Add to\xE2\x80\xA6");
-        auto send=std::make_unique<mp_ctx_popup>("Send to\xE2\x80\xA6");
-        add->add(std::make_unique<mp_ctx_leaf>("New playlist",0,guarded_action(state,true,[](playlist_view& v){ v.transfer_selection(GUID{},false,true); })));
-        send->add(std::make_unique<mp_ctx_leaf>("New playlist",0,guarded_action(state,true,[](playlist_view& v){ v.transfer_selection(GUID{},true,true); })));
+        auto* root=new mp_ctx_root_popup("选择\xE2\x80\xA6");
+        root->add(std::make_unique<mp_ctx_leaf>("收集",enabled_flag(can_remove),guarded_action(state,true,[](playlist_view& v){ v.crop_tracks(); })));
+        root->add(std::make_unique<mp_ctx_leaf>("移除\tDelete",enabled_flag(can_remove),guarded_action(state,true,[](playlist_view& v){ v.remove_tracks(); })));
+        auto add=std::make_unique<mp_ctx_popup>("添加到\xE2\x80\xA6");
+        auto send=std::make_unique<mp_ctx_popup>("发送到\xE2\x80\xA6");
+        add->add(std::make_unique<mp_ctx_leaf>("新建播放列表",0,guarded_action(state,true,[](playlist_view& v){ v.transfer_selection(GUID{},false,true); })));
+        send->add(std::make_unique<mp_ctx_leaf>("新建播放列表",0,guarded_action(state,true,[](playlist_view& v){ v.transfer_selection(GUID{},true,true); })));
         add->add(std::make_unique<mp_ctx_sep>());
         send->add(std::make_unique<mp_ctx_sep>());
         auto pm=playlist_manager_v5::get();
@@ -11024,21 +11024,21 @@ struct mp_contextmenu_helper {
         root->add(std::move(send));
         if(p.core_.chinese_tag_convert_menu) {
             root->add(std::make_unique<mp_ctx_sep>());
-            root->add(std::make_unique<mp_ctx_leaf>("Tags T\xE2\x86\x92S",0,guarded_action(state,true,[](playlist_view& v){ v.convert_selected_tags_chinese(false); })));
-            root->add(std::make_unique<mp_ctx_leaf>("Tags S\xE2\x86\x92T",0,guarded_action(state,true,[](playlist_view& v){ v.convert_selected_tags_chinese(true); })));
+            root->add(std::make_unique<mp_ctx_leaf>("标签繁转简",0,guarded_action(state,true,[](playlist_view& v){ v.convert_selected_tags_chinese(false); })));
+            root->add(std::make_unique<mp_ctx_leaf>("标签简转繁",0,guarded_action(state,true,[](playlist_view& v){ v.convert_selected_tags_chinese(true); })));
         }
         return root;
     }
     static contextmenu_item_node_root* build_sort_item(const std::shared_ptr<mp_track_menu_state>& state) {
         auto& p=*state->panel;
         if(state->selected.size()<=1 || !p.playlist_allows(p.active_,playlist_lock::filter_reorder) || state->sort_mm.is_empty()) {
-            return new mp_ctx_root_leaf("Sort",contextmenu_item_node::FLAG_DISABLED_GRAYED,{});
+            return new mp_ctx_root_leaf("排序",contextmenu_item_node::FLAG_DISABLED_GRAYED,{});
         }
         auto tree=state->sort_mm->generate_menu(mainmenu_manager::flag_view_reduced|mainmenu_manager::flag_show_shortcuts);
         if(tree.is_empty() || tree->childCount()==0) {
-            return new mp_ctx_root_leaf("Sort",contextmenu_item_node::FLAG_DISABLED_GRAYED,{});
+            return new mp_ctx_root_leaf("排序",contextmenu_item_node::FLAG_DISABLED_GRAYED,{});
         }
-        auto* root=new mp_ctx_root_popup("Sort");
+        auto* root=new mp_ctx_root_popup("排序");
         const size_t n=tree->childCount();
         for(size_t i=0;i<n;++i) {
             if(auto child=convert_sort_tree_node(tree->childAt(i),state)) root->add(std::move(child));
@@ -11054,10 +11054,10 @@ public:
     unsigned get_num_items() override { return 2; }
     GUID get_item_guid(unsigned idx) override { return idx==0?guid_mp_ctx_view:guid_mp_ctx_queue; }
     void get_item_name(unsigned idx,pfc::string_base& out) override {
-        out=idx==0?"Modern Playlist: View":"Modern Playlist: Show playback queue";
+        out=idx==0?"现代播放列表：面板选项":"现代播放列表：显示播放队列";
     }
     bool get_item_description(unsigned idx,pfc::string_base& out) override {
-        out=idx==0?"Modern Playlist view and layout options.":"Shows the playback queue.";
+        out=idx==0?"现代播放列表视图与布局选项。":"显示播放队列。";
         return true;
     }
     t_enabled_state get_enabled_state(unsigned) override { return DEFAULT_ON; }
@@ -11065,7 +11065,7 @@ public:
         auto state=g_mp_track_menu;
         if(!state || !state->panel || state->panel->destroying_) return nullptr;
         if(idx==0) return mp_contextmenu_helper::build_view_popup(state);
-        return new mp_ctx_root_leaf("Show playback queue",0,
+        return new mp_ctx_root_leaf("显示播放队列",0,
             mp_contextmenu_helper::guarded_action(state,true,[](playlist_view&){ modern_playlist::show_playback_queue(); }));
     }
     void item_execute_simple(unsigned idx,const GUID& node,metadb_handle_list_cref,const GUID&) override {
@@ -11092,23 +11092,23 @@ public:
     }
     void get_item_name(unsigned idx,pfc::string_base& out) override {
         static constexpr const char* names[]={
-            "Modern Playlist: Play",
-            "Modern Playlist: Selection",
-            "Modern Playlist: Sort",
-            "Modern Playlist: Copy",
-            "Modern Playlist: Cut",
-            "Modern Playlist: Paste"
+            "现代播放列表：播放",
+            "现代播放列表：选择",
+            "现代播放列表：排序",
+            "现代播放列表：复制",
+            "现代播放列表：剪切",
+            "现代播放列表：粘贴"
         };
         out=idx<6?names[idx]:"";
     }
     bool get_item_description(unsigned idx,pfc::string_base& out) override {
         static constexpr const char* desc[]={
-            "Plays the focused track.",
-            "Actions on the selected tracks.",
-            "Sorts the selected tracks.",
-            "Copies the selected tracks.",
-            "Cuts the selected tracks.",
-            "Pastes tracks from the clipboard."
+            "播放聚焦的音轨。",
+            "对所选音轨执行操作。",
+            "对所选音轨进行排序。",
+            "复制所选音轨。",
+            "剪切所选音轨。",
+            "从剪贴板粘贴音轨。"
         };
         if(idx>=6) return false;
         out=desc[idx];
@@ -11122,20 +11122,20 @@ public:
         const bool can_copy=p.playlist_allows(p.active_,0) && !autoplaylist_manager::get()->is_client_present(p.active_);
         switch(idx) {
         case 0:
-            return new mp_ctx_root_leaf("Play\tEnter",0,
+            return new mp_ctx_root_leaf("播放\tEnter",0,
                 mp_contextmenu_helper::guarded_action(state,true,[](playlist_view& v){ v.play(); }));
         case 1:
             return mp_contextmenu_helper::build_selection_popup(state);
         case 2:
             return mp_contextmenu_helper::build_sort_item(state);
         case 3:
-            return new mp_ctx_root_leaf("Copy\tCtrl+C",mp_contextmenu_helper::enabled_flag(can_copy),
+            return new mp_ctx_root_leaf("复制\tCtrl+C",mp_contextmenu_helper::enabled_flag(can_copy),
                 mp_contextmenu_helper::guarded_action(state,true,[](playlist_view& v){ v.copy_tracks(false); }));
         case 4:
-            return new mp_ctx_root_leaf("Cut\tCtrl+X",mp_contextmenu_helper::enabled_flag(can_copy && p.accepts_tracks(p.active_,playlist_lock::filter_remove)),
+            return new mp_ctx_root_leaf("剪切\tCtrl+X",mp_contextmenu_helper::enabled_flag(can_copy && p.accepts_tracks(p.active_,playlist_lock::filter_remove)),
                 mp_contextmenu_helper::guarded_action(state,true,[](playlist_view& v){ v.copy_tracks(true); }));
         case 5:
-            return new mp_ctx_root_leaf("Paste\tCtrl+V",mp_contextmenu_helper::enabled_flag(p.accepts_tracks(p.active_)),
+            return new mp_ctx_root_leaf("粘贴\tCtrl+V",mp_contextmenu_helper::enabled_flag(p.accepts_tracks(p.active_)),
                 mp_contextmenu_helper::guarded_action(state,true,[](playlist_view& v){ v.paste_tracks(); }));
         default:
             return nullptr;
@@ -11160,8 +11160,8 @@ class playlist_element : public ui_element {
 public:
     GUID get_guid() override { return element_id; }
     GUID get_subclass() override { return ui_element_subclass_playlist_renderers; }
-    void get_name(pfc::string_base& out) override { out="Modern Playlist"; }
-    bool get_description(pfc::string_base& out) override { out="Playlist tabs, search and configurable title-format columns."; return true; }
+    void get_name(pfc::string_base& out) override { out="现代播放列表"; }
+    bool get_description(pfc::string_base& out) override { out="播放列表标签、搜索与可自定义的标题格式列。"; return true; }
     ui_element_instance::ptr instantiate(HWND parent,ui_element_config::ptr cfg,ui_element_instance_callback_ptr cb) override {
         return new service_impl_t<playlist_view>(parent,cfg,cb);
     }
