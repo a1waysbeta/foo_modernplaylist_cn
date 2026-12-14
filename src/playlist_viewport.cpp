@@ -543,7 +543,7 @@ class viewport {
         if(old_group>=0 && size_t(old_group)<groups_.size()) invalidate_group_header(old_group);
         if(group>=0 && size_t(group)<groups_.size() && group!=old_group) invalidate_group_header(group);
     }
-    const wchar_t* tooltip_title() const { return style_.selected_tooltips?L"Selected track":L"Track"; }
+    const wchar_t* tooltip_title() const { return style_.selected_tooltips?L"选中曲目":L"曲目"; }
     int tooltip_padding() const { return std::max(4,style_.padding); }
     bool draw_compact_tooltip_dwrite(HDC dc,const RECT& bounds,const RECT& text_rect) {
         if(tooltip_text_.empty() || !ensure_text_formats() || !text_factory_ || !text_format_) return false;
@@ -1430,13 +1430,13 @@ class viewport {
             reinterpret_cast<IUnknown**>(text_factory_.GetAddressOf())))) return false;
         if (!text_format_) {
             LOGFONTW lf{}; GetObjectW(font_, sizeof(lf), &lf);
-            if (FAILED(text_factory_->CreateTextFormat(lf.lfFaceName[0] ? lf.lfFaceName : L"Segoe UI", nullptr,
+            if (FAILED(text_factory_->CreateTextFormat(lf.lfFaceName[0] ? lf.lfFaceName : L"Microsoft YaHei UI", nullptr,
                 static_cast<DWRITE_FONT_WEIGHT>(lf.lfWeight ? lf.lfWeight : FW_NORMAL),
                 lf.lfItalic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
                 float(std::max(1L,std::abs(lf.lfHeight))), L"", &text_format_))) return false;
             text_format_->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
             text_format_->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-            if (FAILED(text_factory_->CreateTextFormat(lf.lfFaceName[0]?lf.lfFaceName:L"Segoe UI",nullptr,
+            if (FAILED(text_factory_->CreateTextFormat(lf.lfFaceName[0]?lf.lfFaceName:L"Microsoft YaHei UI",nullptr,
                 static_cast<DWRITE_FONT_WEIGHT>(lf.lfWeight?lf.lfWeight:FW_NORMAL),lf.lfItalic?DWRITE_FONT_STYLE_ITALIC:DWRITE_FONT_STYLE_NORMAL,
                 DWRITE_FONT_STRETCH_NORMAL,float(std::max(1L,std::abs(lf.lfHeight)))*(style_.extra_line_full_font?1.0f:.9f),L"",&extra_text_format_))) { text_format_.Reset(); return false; }
             extra_text_format_->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
@@ -1457,7 +1457,7 @@ class viewport {
         }
         if (!queue_text_format_) {
             LOGFONTW lf{}; GetObjectW(queue_font_?queue_font_:font_,sizeof(lf),&lf);
-            if (FAILED(text_factory_->CreateTextFormat(lf.lfFaceName[0]?lf.lfFaceName:L"Segoe UI",nullptr,
+            if (FAILED(text_factory_->CreateTextFormat(lf.lfFaceName[0]?lf.lfFaceName:L"Microsoft YaHei UI",nullptr,
                 static_cast<DWRITE_FONT_WEIGHT>(lf.lfWeight?lf.lfWeight:FW_BOLD),
                 lf.lfItalic?DWRITE_FONT_STYLE_ITALIC:DWRITE_FONT_STYLE_NORMAL,
                 DWRITE_FONT_STRETCH_NORMAL,float(std::max(1L,std::abs(lf.lfHeight))),L"",&queue_text_format_))) return false;
@@ -1569,7 +1569,7 @@ class viewport {
         for(size_t i=0;i<group_text_formats_.size();++i) if(!group_text_formats_[i]) {
             LOGFONTW lf{}; GetObjectW(group_fonts_[i]?group_fonts_[i]:font_,sizeof(lf),&lf);
             auto& format=group_text_formats_[i];
-            if (FAILED(text_factory_->CreateTextFormat(lf.lfFaceName[0]?lf.lfFaceName:L"Segoe UI",nullptr,
+            if (FAILED(text_factory_->CreateTextFormat(lf.lfFaceName[0]?lf.lfFaceName:L"Microsoft YaHei UI",nullptr,
                 static_cast<DWRITE_FONT_WEIGHT>(lf.lfWeight?lf.lfWeight:FW_NORMAL),lf.lfItalic?DWRITE_FONT_STYLE_ITALIC:DWRITE_FONT_STYLE_NORMAL,
                 DWRITE_FONT_STRETCH_NORMAL,float(std::max(1L,std::abs(lf.lfHeight))),L"",&format))) return false;
             format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
@@ -1944,7 +1944,7 @@ class viewport {
         const auto bounds=body(); const int pad=search_banner_pad(), height=search_banner_height();
         RECT rect{bounds.left+pad,(bounds.top+bounds.bottom-height)/2,bounds.right-pad,(bounds.top+bounds.bottom+height)/2};
         if(rect.right<=rect.left || height<=0) return;
-        const std::wstring label=is_typing?(search_.overlay+(search_.found?L"":L" — No match")):search_.notice;
+        const std::wstring label=is_typing?(search_.overlay+(search_.found?L"":L" — 无匹配")):search_.notice;
         const auto bg=mix(style_.row,style_.text,25);
         LOGFONTW lf{}; GetObjectW(font_,sizeof(lf),&lf);
         if(is_typing) {
@@ -1969,7 +1969,7 @@ class viewport {
                 brush_->SetColor(color(bg)); target_->FillRectangle(D2D1::RectF(float(rect.left),float(rect.top),float(rect.right),float(rect.bottom)),brush_.Get());
             }
             ComPtr<IDWriteTextFormat> format;
-            if(SUCCEEDED(text_factory_->CreateTextFormat(lf.lfFaceName[0]?lf.lfFaceName:L"Segoe UI",nullptr,
+            if(SUCCEEDED(text_factory_->CreateTextFormat(lf.lfFaceName[0]?lf.lfFaceName:L"Microsoft YaHei UI",nullptr,
                 is_typing?DWRITE_FONT_WEIGHT_SEMI_BOLD:DWRITE_FONT_WEIGHT_NORMAL,
                 DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,float(-lf.lfHeight),L"",&format))) {
                 format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP); format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
@@ -2993,7 +2993,7 @@ HWND create_playlist_viewport(HWND parent, HINSTANCE instance) {
     WNDCLASSW wc{}; wc.lpfnWndProc=viewport::proc; wc.hInstance=instance;
     wc.lpszClassName=L"foo_modernplaylist.viewport"; wc.hCursor=LoadCursor(nullptr,IDC_ARROW); wc.style=CS_DBLCLKS;
     RegisterClassW(&wc);
-    return CreateWindowExW(0,wc.lpszClassName,L"Playlist",WS_CHILD|WS_VISIBLE|WS_TABSTOP|WS_CLIPCHILDREN,
+    return CreateWindowExW(0,wc.lpszClassName,L"播放列表",WS_CHILD|WS_VISIBLE|WS_TABSTOP|WS_CLIPCHILDREN,
         0,0,0,0,parent,nullptr,instance,nullptr);
 }
 void set_playlist_search(HWND w,const viewport_search& search) { SendMessageW(w,search_message,0,reinterpret_cast<LPARAM>(&search)); }
