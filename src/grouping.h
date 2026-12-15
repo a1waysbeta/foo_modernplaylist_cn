@@ -33,7 +33,7 @@ struct group_pattern {
 };
 inline group_pattern ungrouped_pattern() {
     group_pattern pattern;
-    pattern.label="未分组"; pattern.key="%path%";
+    pattern.label="不分组"; pattern.key="%path%";
     pattern.l1.clear(); pattern.r1.clear(); pattern.l2.clear(); pattern.r2.clear(); pattern.l3.clear(); pattern.r3.clear();
     pattern.sort_order.clear(); pattern.playlist_filter.clear(); pattern.show_headers=false;
     pattern.builtin=true;
