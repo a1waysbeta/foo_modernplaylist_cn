@@ -495,7 +495,7 @@ INT_PTR CALLBACK core_dialog(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
         for (auto value : {L"播放",L"添加到播放队列"}) SendDlgItemMessageW(wnd,IDC_DOUBLE_CLICK,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
         for (auto value : {L"直角",L"圆角"}) SendDlgItemMessageW(wnd,IDC_CORNER_STYLE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
         for (auto value : {L"正常",L"加粗"}) SendDlgItemMessageW(wnd,IDC_ICON_STROKE_WEIGHT,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
-        for (auto value : {L"样式 1 - 星星",L"样式 2 - 圆点"}) SendDlgItemMessageW(wnd,IDC_RATING_STYLE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
+        for (auto value : {L"样式 1 - 星形",L"样式 2 - 圆点"}) SendDlgItemMessageW(wnd,IDC_RATING_STYLE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
         for (auto value : {L"默认",L"紧凑"}) SendDlgItemMessageW(wnd,IDC_RATING_SPACING,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
         for (auto value : {L"悬停曲目",L"选中曲目"}) SendDlgItemMessageW(wnd,IDC_SELECTED_TOOLTIPS,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(value));
         SendDlgItemMessageW(wnd,IDC_TOOLTIP_PATTERN,EM_SETLIMITTEXT,16384,0);
@@ -955,7 +955,7 @@ constexpr const wchar_t* columns_align_names[3]={L"左",L"右",L"中"};
 struct columns_lv_header_def { const wchar_t* label; const wchar_t* tip; int fmt; };
 constexpr columns_lv_header_def columns_table_defs[modern_playlist::columns_table_count]={
     {L"标题",L"标题 \u2014 列标题名称（单击选中标题、双击或按 F2 编辑）",LVCFMT_LEFT},
-    {L"未分组",L"未分组 \u2014 在未分组视图中显示",LVCFMT_CENTER},
+    {L"不分组",L"不分组 \u2014 在不分组视图中显示",LVCFMT_CENTER},
     {L"分组",L"分组 \u2014 在分组视图中显示",LVCFMT_CENTER},
     {L"排序",L"排序 \u2014 在排序菜单中显示",LVCFMT_CENTER},
     {L"列内部标识",L"列内部标识 \u2014 内置角色或自定义标识符（点击编辑）",LVCFMT_LEFT},
@@ -5659,7 +5659,7 @@ private:
             if(window_text(button)==text) return;
             SetWindowTextW(button,text); InvalidateRect(button,nullptr,FALSE);
         };
-        if(ungrouped_view_) label(ungrouped_view_,grouped?L"未分组视图":L"未分组视图（活动）");
+        if(ungrouped_view_) label(ungrouped_view_,grouped?L"不分组视图":L"不分组视图（活动）");
         if(grouped_view_) {
             EnableWindow(grouped_view_,std::any_of(grouping_.patterns.begin(),grouping_.patterns.end(),
                 [](const auto& pattern){return pattern.show_headers;}));
@@ -7055,7 +7055,7 @@ private:
         KillTimer(hwnd_,incremental_timer); incremental_.clear(); update_search_visuals();
     }
     const wchar_t* grouping_tooltip_label(HWND button) const {
-        return button==ungrouped_view_?L"以未分组方式显示":button==grouped_view_?L"以分组方式显示":L"曲目排序";
+        return button==ungrouped_view_?L"以不分组方式显示":button==grouped_view_?L"以分组方式显示":L"曲目排序";
     }
     void hide_grouping_tooltip() {
         grouping_tooltip_target_=nullptr;
@@ -7895,7 +7895,7 @@ private:
         AppendMenuW(view,MF_STRING|(artwork_.enabled?MF_CHECKED:0),510,L"启用封面背景");
         AppendMenuW(view,MF_STRING|(show_header_?MF_CHECKED:0),9,L"显示列标题\tCtrl+T");
         append_search_menu(view); append_groups_menu(view);
-        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(view),L"面板选项");
+        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(view),L"视图");
         AppendMenuW(menu,MF_STRING,12,L"显示播放队列");
         AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
         AppendMenuW(menu,flags(accepts_tracks(active_)),8,L"粘贴\tCtrl+V");
@@ -8441,7 +8441,7 @@ private:
             AppendMenuW(patterns,MF_STRING|(assigned?MF_GRAYED:0),400+i,wide(grouping_.patterns[i].label.c_str()).c_str());
         }
         if(!order.empty()) CheckMenuRadioItem(patterns,0,UINT(order.size()-1),current,MF_BYPOSITION);
-        AppendMenuW(groups,MF_POPUP,reinterpret_cast<UINT_PTR>(patterns),L"更改分组模板");
+        AppendMenuW(groups,MF_POPUP,reinterpret_cast<UINT_PTR>(patterns),L"更改分组依据");
         AppendMenuW(groups,MF_STRING|(grouping_.patterns[grouping_.pattern].show_headers && playlist_allows(active_,playlist_lock::filter_reorder)?0:MF_GRAYED),302,L"应用分组排序");
         AppendMenuW(groups,MF_STRING,303,L"全部折叠"); AppendMenuW(groups,MF_STRING,304,L"全部展开");
         AppendMenuW(groups,MF_STRING|(grouping_.collapse_default?MF_CHECKED:0),305,L"默认折叠分组");
@@ -9401,7 +9401,7 @@ private:
             search_action_=CreateWindowExW(0,L"BUTTON",L"搜索历史",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(23),instance,nullptr);
             search_field_=CreateWindowExW(0,L"COMBOBOX",L"搜索字段",WS_CHILD|WS_CLIPSIBLINGS|WS_TABSTOP|CBS_DROPDOWNLIST|CBS_OWNERDRAWFIXED|CBS_HASSTRINGS,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(15),instance,nullptr);
             search_scope_=CreateWindowExW(0,L"COMBOBOX",L"搜索范围",WS_CHILD|WS_CLIPSIBLINGS|WS_TABSTOP|CBS_DROPDOWNLIST|CBS_OWNERDRAWFIXED|CBS_HASSTRINGS,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(16),instance,nullptr);
-            ungrouped_view_=CreateWindowExW(0,L"BUTTON",L"未分组视图",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(21),instance,nullptr);
+            ungrouped_view_=CreateWindowExW(0,L"BUTTON",L"不分组视图",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(21),instance,nullptr);
             grouped_view_=CreateWindowExW(0,L"BUTTON",L"分组视图",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(22),instance,nullptr);
             sort_tracks_=CreateWindowExW(0,L"BUTTON",L"曲目排序",WS_CHILD|WS_TABSTOP|BS_OWNERDRAW,0,0,0,0,hwnd_,reinterpret_cast<HMENU>(24),instance,nullptr);
             WNDCLASSW tip_wc{}; tip_wc.hInstance=instance; tip_wc.lpfnWndProc=grouping_tooltip_proc;
@@ -10961,7 +10961,7 @@ struct mp_contextmenu_helper {
     }
     static contextmenu_item_node_root* build_view_popup(const std::shared_ptr<mp_track_menu_state>& state) {
         auto& p=*state->panel;
-        auto* root=new mp_ctx_root_popup("面板选项");
+        auto* root=new mp_ctx_root_popup("视图");
         root->add(std::make_unique<mp_ctx_leaf>("面板设置\xE2\x80\xA6",0,guarded_action(state,true,[](playlist_view& v){ v.edit_core_settings(); })));
         root->add(std::make_unique<mp_ctx_leaf>("显示附加行信息",checked_flag(p.core_.extra_line),guarded_action(state,true,[](playlist_view& v){ v.core_.extra_line=!v.core_.extra_line; v.theme(); v.layout(); })));
         root->add(std::make_unique<mp_ctx_leaf>("显示滚动条",checked_flag(p.show_scrollbar_),guarded_action(state,true,[](playlist_view& v){ v.show_scrollbar_=!v.show_scrollbar_; v.theme(); v.fit_columns(); })));
@@ -10974,7 +10974,7 @@ struct mp_contextmenu_helper {
         groups->add(std::make_unique<mp_ctx_leaf>("启用分组",checked_flag(p.grouping_.enabled),guarded_action(state,true,[](playlist_view& v){ v.group_command(300); })));
         groups->add(std::make_unique<mp_ctx_leaf>("启用播放列表过滤",checked_flag(p.grouping_.playlist_filter),guarded_action(state,true,[](playlist_view& v){ v.group_command(301); })));
         groups->add(std::make_unique<mp_ctx_leaf>("在分组标题中显示封面",checked_flag(p.grouping_.artwork_in_header),guarded_action(state,true,[](playlist_view& v){ v.group_command(312); })));
-        auto patterns=std::make_unique<mp_ctx_popup>("更改分组模板");
+        auto patterns=std::make_unique<mp_ctx_popup>("更改分组依据");
         const bool assigned=p.group_pattern_locked();
         const auto order=group_list_order(p.grouping_.patterns);
         for(const auto idx:order) {
@@ -11054,7 +11054,7 @@ public:
     unsigned get_num_items() override { return 2; }
     GUID get_item_guid(unsigned idx) override { return idx==0?guid_mp_ctx_view:guid_mp_ctx_queue; }
     void get_item_name(unsigned idx,pfc::string_base& out) override {
-        out=idx==0?"现代播放列表：面板选项":"现代播放列表：显示播放队列";
+        out=idx==0?"现代播放列表：视图":"现代播放列表：显示播放队列";
     }
     bool get_item_description(unsigned idx,pfc::string_base& out) override {
         out=idx==0?"现代播放列表视图与布局选项。":"显示播放队列。";
