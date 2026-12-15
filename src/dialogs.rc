@@ -38,7 +38,7 @@ BEGIN
  AUTOCHECKBOX "交替行颜色", IDC_ALTERNATING, 10, 54, 180, 11
  AUTOCHECKBOX "显示附加行信息", IDC_EXTRA_LINE, 10, 66, 130, 11
  AUTOCHECKBOX "附加行使用完整字号", IDC_EXTRA_LINE_FULL_FONT, 152, 66, 166, 11
- AUTOCHECKBOX "附加行格式为空时垂直居中", IDC_CENTER_SINGLE_EXTRA, 22, 78, 296, 11
+ AUTOCHECKBOX "附加行标题格式为空时单行文本居中", IDC_CENTER_SINGLE_EXTRA, 22, 78, 296, 11
  AUTOCHECKBOX "显示列锁定指示符", IDC_COLUMN_LOCK_INDICATOR, 10, 90, 210, 11
  LTEXT "边角样式", -1, 10, 106, 60, 12
  COMBOBOX IDC_CORNER_STYLE, 75, 103, 58, 50, CBS_DROPDOWNLIST | WS_TABSTOP
@@ -169,7 +169,7 @@ BEGIN
  LTEXT "播放列表过滤", -1, 18, 320, 70, 12
  EDITTEXT 1307, 92, 318, 200, 14, ES_AUTOHSCROLL
  LTEXT "填列表名称（; 分隔）仅在这些列表启用；填 * 设为默认模板。", -1, 92, 335, 200, 16
- CONTROL "显示分组标题（取消勾选则以未分组方式显示）", IDC_GROUP_HEADERS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 18, 352, 280, 12
+ CONTROL "显示分组标题（取消勾选则以不分组方式显示）", IDC_GROUP_HEADERS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 18, 352, 280, 12
  GROUPBOX "标题外观 (所有模板共用)", -1, 10, 378, 298, 180
  LTEXT "分组标题高度", -1, 18, 396, 160, 12
  COMBOBOX IDC_GROUP_HEADER_ROWS, 186, 395, 112, 50, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
@@ -204,9 +204,9 @@ BEGIN
  LTEXT "关闭按钮默认隐藏。使用标签右键菜单移除播放列表；正在播放的播放列表保留其扬声器图标。", -1, 10, 52, 308, 28
  AUTOCHECKBOX "在标签名称中显示彩色表情符号", IDC_TAB_COLOR_EMOJI, 10, 88, 308, 12
  LTEXT "取消勾选则以标签文字颜色绘制表情符号。", -1, 10, 106, 308, 12
- AUTOCHECKBOX "高亮活动标签文字", IDC_TAB_HIGHLIGHT_TEXT, 10, 128, 308, 12
+ AUTOCHECKBOX "高亮活动标签文本", IDC_TAB_HIGHLIGHT_TEXT, 10, 128, 308, 12
  AUTOCHECKBOX "显示活动标签下划线", IDC_TAB_UNDERLINE, 10, 150, 308, 12
- AUTOCHECKBOX "在非活动标签之间显示分隔线", IDC_TAB_SEPARATORS, 10, 172, 308, 12
+ AUTOCHECKBOX "在非活动标签之间显示分隔符", IDC_TAB_SEPARATORS, 10, 172, 308, 12
  AUTOCHECKBOX "使用自定义高亮颜色", IDC_TAB_CUSTOM_HIGHLIGHT, 10, 194, 204, 12
  PUSHBUTTON "选择颜色...", IDC_TAB_HIGHLIGHT_COLOR, 220, 191, 98, 16
  LTEXT "高亮颜色应用于活动文字和下划线。取消勾选自定义颜色将跟随宿主高亮颜色。拖放目标始终显示下划线。", -1, 10, 220, 308, 36
@@ -217,17 +217,17 @@ STYLE DS_SETFONT | DS_CONTROL | WS_CHILD | WS_VSCROLL
 EXSTYLE WS_EX_CONTROLPARENT
 FONT 9, "Microsoft YaHei UI"
 BEGIN
- GROUPBOX "鼠标与触控板操作", -1, 6, 4, 302, 104
- AUTOCHECKBOX "Ctrl + 鼠标滚轮、触控板双指捏合缩放面板", IDC_WHEEL_ZOOM, 16, 17, 282, 12
- LTEXT "在面板获得焦点时，将其缩放比例在 50% 到 250% 之间调整。Windows 会将触控板双指捏合作为 Ctrl + 鼠标滚轮发送，因此此设置同时涵盖两者；它默认关闭，以免误触捏合改变面板大小。无论开启与否，当前缩放比例都会保留。", -1, 28, 33, 270, 44
+ GROUPBOX "鼠标与触摸板操作", -1, 6, 4, 302, 104
+ AUTOCHECKBOX "Ctrl + 鼠标滚轮、触摸板双指捏合缩放面板", IDC_WHEEL_ZOOM, 16, 17, 282, 12
+ LTEXT "在面板获得焦点时，将其缩放比例在 50% 到 250% 之间调整。Windows 会将触摸板双指捏合作为 Ctrl + 鼠标滚轮发送，因此此设置同时涵盖两者；它默认关闭，以免误触捏合改变面板大小。无论开启与否，当前缩放比例都会保留。", -1, 28, 33, 270, 44
  LTEXT "面板缩放：100%", IDC_ZOOM_LEVEL, 28, 85, 164, 12
  PUSHBUTTON "重置缩放为 100%", IDC_ZOOM_RESET, 198, 82, 100, 16
  GROUPBOX "外观", -1, 6, 114, 302, 52
- AUTOCHECKBOX "始终显示列标题垂直分隔线", IDC_ALWAYS_HEADER_DIVIDERS, 16, 127, 282, 12
+ AUTOCHECKBOX "始终显示列标题垂直分隔符", IDC_ALWAYS_HEADER_DIVIDERS, 16, 127, 282, 12
  LTEXT "滚动条样式", -1, 16, 145, 110, 12
  COMBOBOX IDC_SCROLLBAR_STYLE, 130, 142, 168, 50, CBS_DROPDOWNLIST | WS_TABSTOP
- GROUPBOX "标签简繁转化", -1, 6, 172, 302, 74
- AUTOCHECKBOX "在选择菜单显示简繁转换", IDC_CHINESE_TAG_MENU, 16, 185, 282, 12
+ GROUPBOX "中文标签转换", -1, 6, 172, 302, 74
+ AUTOCHECKBOX "在选择菜单中显示简繁转换", IDC_CHINESE_TAG_MENU, 16, 185, 282, 12
  LTEXT "要转换的字段（逗号分隔）：", -1, 16, 203, 282, 12
  EDITTEXT IDC_CHINESE_TAG_FIELDS, 16, 217, 282, 14, ES_AUTOHSCROLL | WS_TABSTOP
  LTEXT "自动跳过非中文、日文假名和韩文谚文字符。", -1, 16, 233, 282, 10
