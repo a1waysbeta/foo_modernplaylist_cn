@@ -5743,6 +5743,13 @@ private:
             if(r.right<=r.left || r.bottom<=r.top) return;
             if(image) modern_playlist::tint_artwork_gdi(draw->hdc,r,pal.text,64); else fill(draw->hdc,r,pal.divider);
         };
+        // The lines above and below the header divide it from the search row and
+        // the playlist, so they use the status row's line (12.5% tint): the 25%
+        // tint above the header read stronger than the status row's line.
+        auto edge=[&](const RECT& r) {
+            if(r.right<=r.left || r.bottom<=r.top) return;
+            if(image) modern_playlist::tint_artwork_gdi(draw->hdc,r,pal.text,32); else fill(draw->hdc,r,pal.divider);
+        };
         if (draw->dwDrawStage==CDDS_PREPAINT) {
             RECT r{}; GetClientRect(header_,&r); fill(draw->hdc,r,pal.header); paint_artwork_surface(draw->hdc,header_,r);
             return CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT;
@@ -5754,13 +5761,16 @@ private:
             int end=0;
             for (int i=0;i<Header_GetItemCount(header);++i) { RECT item{}; Header_GetItemRect(header,i,&item); end=std::max(end,int(item.right)); }
             tail.left=end; if(tail.left<tail.right) { fill(draw->hdc,tail,pal.header); paint_artwork_surface(draw->hdc,header_,tail); }
-            // Lines are painted last, after artwork and the trailing face. The
-            // header has no bottom line. The vertical dividers are drawn only
-            // once the pointer has been over the header for the hover time
-            // (update_header_dividers()), all of them but the right edge: one
-            // scaled pixel wide like the tab separators, as tall as the title's
-            // line height, at least 2 scaled pixels from the header's edges,
-            // and centered in the header. The line above stays one device pixel.
+            // Lines are painted last, after artwork and the trailing face. With
+            // a background image the header keeps a line above it, dividing it
+            // from the search row, and one below it, dividing it from the
+            // playlist; both use the status row's line. The vertical dividers
+            // are drawn only once the pointer has been over the header for the
+            // hover time (update_header_dividers()), all of them but the right
+            // edge: one scaled pixel wide like the tab separators, as tall as
+            // the title's line height, at least 2 scaled pixels from the
+            // header's edges, and centered in the header. The edge lines stay
+            // one device pixel.
             RECT bounds{}; GetClientRect(header_,&bounds);
             if(header_dividers_shown_ || core_.always_show_header_dividers) {
                 TEXTMETRICW metrics{}; const auto old_font=SelectObject(draw->hdc,bold_font_);
@@ -5775,10 +5785,10 @@ private:
                     if(item.right>bounds.left && item.right<bounds.right) line(RECT{item.right-stroke,top,item.right,top+length});
                 }
             }
-            // A background image keeps a line above the header. It divides the
-            // header from the search row above, so it keeps the 25% tint rather
-            // than the fainter one of the lines above group headers.
-            if(artwork_.enabled) line(RECT{bounds.left,bounds.top,bounds.right,std::min(bounds.bottom,bounds.top+1)});
+            if(artwork_.enabled) {
+                edge(RECT{bounds.left,bounds.top,bounds.right,std::min(bounds.bottom,bounds.top+1)});
+                edge(RECT{bounds.left,std::max(bounds.top,bounds.bottom-1),bounds.right,bounds.bottom});
+            }
             if(header_ghost_ && header_before_>=0) {
                 int x=0; const int count=Header_GetItemCount(header_);
                 if(header_before_<count) {
