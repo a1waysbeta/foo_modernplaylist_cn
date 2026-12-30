@@ -450,6 +450,37 @@ INT_PTR CALLBACK dialog_proc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
     return FALSE;
 }
 
+// Simple integer prompt reusing the IDD_TEXT template; the caption and initial
+// value are set at WM_INITDIALOG. Used by the quick right-click appearance
+// tweaks (search bar / column header heights).
+struct number_input_data {
+    std::wstring title;
+    int value = 0;
+    dialog_theme* theme = nullptr;
+};
+INT_PTR CALLBACK number_input_proc(HWND wnd,UINT msg,WPARAM wp,LPARAM lp) {
+    auto* d=reinterpret_cast<number_input_data*>(GetWindowLongPtrW(wnd,DWLP_USER));
+    if(msg==WM_INITDIALOG) {
+        d=reinterpret_cast<number_input_data*>(lp);
+        SetWindowLongPtrW(wnd,DWLP_USER,reinterpret_cast<LONG_PTR>(d));
+        theme_dialog(wnd,d->theme);
+        SetWindowTextW(wnd,d->title.c_str());
+        SetDlgItemInt(wnd,IDC_VALUE,d->value,FALSE);
+        return TRUE;
+    }
+    if(msg==WM_COMMAND && LOWORD(wp)==IDOK && d) {
+        BOOL valid=FALSE;
+        const UINT v=GetDlgItemInt(wnd,IDC_VALUE,&valid,FALSE);
+        if(!valid) {
+            MessageBoxW(wnd,L"请输入整数。",d->title.c_str(),MB_OK|MB_ICONINFORMATION);
+            return TRUE;
+        }
+        d->value=int(v); EndDialog(wnd,IDOK); return TRUE;
+    }
+    if(msg==WM_COMMAND && LOWORD(wp)==IDCANCEL) { EndDialog(wnd,IDCANCEL); return TRUE; }
+    return FALSE;
+}
+
 // Pages reload their controls from the staged settings after Reset/Import.
 constexpr UINT page_load_message=WM_APP+120, page_reveal_message=WM_APP+121;
 constexpr UINT columns_close_inline_message=WM_APP+122, columns_edit_next_message=WM_APP+123;
@@ -3664,9 +3695,28 @@ private:
         if(thin>1) throw std::runtime_error("无效的滚动条样式");
         core.thin_scrollbar=thin!=0;
     }
+    static void write_v45_settings(ui_element_config_builder& b,const modern_playlist::core_settings& core) {
+        b << t_uint32(core.search_header_bg)
+          << t_uint32(core.search_bar_height)
+          << t_uint32(core.header_height);
+    }
+    static void read_v45_settings(ui_element_config_parser& p,t_uint32 version,modern_playlist::core_settings& core) {
+        if(version<45) {
+            core.search_header_bg=true; core.search_bar_height=0; core.header_height=0;
+            return;
+        }
+        t_uint32 match=1, search_h=0, header_h=0;
+        p >> match >> search_h >> header_h;
+        if(match>1 || (search_h!=0 && (search_h<24 || search_h>300)) ||
+           (header_h!=0 && (header_h<20 || header_h>200)))
+            throw std::runtime_error("无效的搜索栏/列标题外观设置");
+        core.search_header_bg=match!=0;
+        core.search_bar_height=search_h;
+        core.header_height=header_h;
+    }
     static ui_element_config::ptr write_state(const panel_state& s) {
         ui_element_config_builder b;
-        b << t_uint32(44);
+        b << t_uint32(45);
         write_columns(b,s.columns);
         b << t_uint32(s.show_tabs) << t_uint32(0) << t_uint32(1);
         b << t_uint32(s.zoom_percent);
@@ -3702,13 +3752,14 @@ private:
         write_v42_settings(b,s.core);
         write_v43_settings(b,s);
         write_v44_settings(b,s.core);
+        write_v45_settings(b,s.core);
         return b.finish(element_id);
     }
     // Parse a saved panel (or an imported settings file). Throws on invalid data.
     static panel_state read_state(ui_element_config::ptr config) {
         panel_state s;
         ui_element_config_parser p(config); t_uint32 version; p >> version;
-        if (version < 1 || version > 44) throw std::runtime_error("无效的列配置");
+        if (version < 1 || version > 45) throw std::runtime_error("无效的列配置");
         auto loaded=read_columns(p,version);
         t_uint32 tabs=0, fit=1;
         if (version >= 2) p >> tabs;
@@ -3778,6 +3829,7 @@ private:
         read_v42_settings(p,version,core);
         read_v43_settings(p,version,loaded,s);
         read_v44_settings(p,version,core);
+        read_v45_settings(p,version,core);
         // Version 34 shows the track count and length through format fields.
         if(version>=9 && version<34) modern_playlist::migrate_group_summary(s.groups,version>=33);
         if(version<15) core.tooltips=false;
@@ -3976,9 +4028,11 @@ private:
         return core_.rounded_corners?search_pill_color():current_palette().search_bg;
     }
     // The strip behind the capsule matches the column header face in rounded
-    // mode. The capsule itself keeps search_pill_color() and is unaffected.
+    // mode when the match option is on. The capsule itself keeps
+    // search_pill_color() and is unaffected.
     COLORREF search_row_color() const noexcept {
-        return core_.rounded_corners?current_palette().header:current_palette().search_bg;
+        return (core_.rounded_corners && core_.search_header_bg)
+            ? current_palette().header : current_palette().search_bg;
     }
     int search_selector_chrome(bool is_scope=false) const {
         const int pad_l=core_.rounded_corners?scale(8):scale(6);
@@ -4195,6 +4249,9 @@ private:
         group_line_pixels_=single_line; automatic_row_pixels_=automatic;
         row_pixels_=grouping_.active()?grouped_row_pixels_:ungrouped_row_pixels_;
         header_pixels_=std::max(scale(31),font_height(bold_font_)+scale(10));
+        // Right-click quick option: explicit column header height (0 = auto).
+        if(core_.header_height>0)
+            header_pixels_=std::max(font_height(bold_font_)+scale(4),scale(int(core_.header_height)));
         tab_pixels_=std::max(scale(30),font_height(tabs_font_)+scale(10));
         search_line_pixels_=font_height(default_font_);
         text_pixels_=std::max(scale(19),search_line_pixels_);
@@ -5064,7 +5121,10 @@ private:
         const int control_height=GetComboBoxInfo(search_field_,&selector)
             ? std::max(text_pixels_,int(selector.rcItem.top+selector.rcItem.bottom))
             : text_pixels_+scale(6);
-        const int row_height=std::max(text_pixels_+scale(10),control_height+2*scale(2));
+        int row_height=std::max(text_pixels_+scale(10),control_height+2*scale(2));
+        // Right-click quick option: explicit search bar height (0 = auto).
+        if(core_.search_bar_height>0)
+            row_height=std::max(row_height,scale(int(core_.search_bar_height)));
         const int spacing=std::min(scale(6),width/14);
         const int usable=std::max(0,width-7*spacing);
         const int button_width=std::min(control_height,usable/9);
@@ -7859,6 +7919,45 @@ private:
             popup_message::g_show(e.what(),"现代播放列表：标签简繁转换失败");
         }
     }
+    // Minimal integer input dialog (IDD_TEXT template); returns false on cancel.
+    bool prompt_number(const wchar_t* title,unsigned initial,unsigned& result) {
+        number_input_data data;
+        data.title=title; data.value=int(initial);
+        dialog_theme theme; theme.focus_border=current_palette().highlight; data.theme=&theme;
+        if(DialogBoxParamW(core_api::get_my_instance(),MAKEINTRESOURCEW(IDD_TEXT),hwnd_,number_input_proc,
+            reinterpret_cast<LPARAM>(&data))!=IDOK) return false;
+        result=unsigned(data.value); return true;
+    }
+    // Quick right-click appearance tweaks: 511 match search/header colors,
+    // 512 search bar height, 513 column header height.
+    bool quick_appearance_command(int command) {
+        if(command==511) {
+            core_.search_header_bg=!core_.search_header_bg;
+            invalidate_all();
+            return true;
+        }
+        if(command==512) {
+            unsigned value=core_.search_bar_height;
+            if(!prompt_number(L"搜索栏高度（逻辑像素；0=自动，范围 24-300）",value,value)) return true;
+            if(value!=0 && (value<24 || value>300)) {
+                MessageBoxW(hwnd_,L"请输入 0 或 24-300 之间的整数。",L"搜索栏高度",MB_OK|MB_ICONINFORMATION);
+                return true;
+            }
+            core_.search_bar_height=value; layout(); invalidate_all();
+            return true;
+        }
+        if(command==513) {
+            unsigned value=core_.header_height;
+            if(!prompt_number(L"列标题高度（逻辑像素；0=自动，范围 20-200）",value,value)) return true;
+            if(value!=0 && (value<20 || value>200)) {
+                MessageBoxW(hwnd_,L"请输入 0 或 20-200 之间的整数。",L"列标题高度",MB_OK|MB_ICONINFORMATION);
+                return true;
+            }
+            core_.header_height=value; theme(); layout(); invalidate_all();
+            return true;
+        }
+        return false;
+    }
     void track_menu(POINT pt) {
         if (pending_) return;
         ui_element_instance::ptr keep_alive=this;
@@ -7905,6 +8004,10 @@ private:
         AppendMenuW(view,MF_STRING|(show_status_?MF_CHECKED:0),509,L"显示状态栏");
         AppendMenuW(view,MF_STRING|(artwork_.enabled?MF_CHECKED:0),510,L"启用封面背景");
         AppendMenuW(view,MF_STRING|(show_header_?MF_CHECKED:0),9,L"显示列标题\tCtrl+T");
+        AppendMenuW(view,MF_SEPARATOR,0,nullptr);
+        AppendMenuW(view,MF_STRING|(core_.search_header_bg?MF_CHECKED:0),511,L"搜索栏背景与列标题同色");
+        AppendMenuW(view,MF_STRING,512,L"搜索栏高度...");
+        AppendMenuW(view,MF_STRING,513,L"列标题高度...");
         append_search_menu(view); append_groups_menu(view);
         AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(view),L"视图");
         AppendMenuW(menu,MF_STRING,12,L"显示播放队列");
@@ -7916,6 +8019,7 @@ private:
         if (search_command(command)) return;
         if (pending_ || content_epoch_!=epoch) return;
         if (command==510) { toggle_background(); return; }
+        if (quick_appearance_command(command)) return;
         if (command==509) { toggle_status(); return; }
         if (command==508) { show_scrollbar_=!show_scrollbar_; theme(); fit_columns(); return; }
         if (command==307) { edit_core_settings(2); return; }
@@ -8553,6 +8657,9 @@ private:
         AppendMenuW(menu,MF_STRING|(show_status_?MF_CHECKED:0),509,L"显示状态栏");
         append_search_menu(menu);
         AppendMenuW(menu,MF_STRING|(artwork_.enabled?MF_CHECKED:0),510,L"启用封面背景");
+        AppendMenuW(menu,MF_STRING|(core_.search_header_bg?MF_CHECKED:0),511,L"搜索栏背景与列标题同色");
+        AppendMenuW(menu,MF_STRING,512,L"搜索栏高度...");
+        AppendMenuW(menu,MF_STRING,513,L"列标题高度...");
         AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
         AppendMenuW(menu,MF_STRING|(play_control::get()->is_playing()?0:MF_GRAYED),9,L"显示正在播放项目");
         AppendMenuW(menu,MF_STRING,16,L"刷新封面\tF5");
@@ -8571,6 +8678,7 @@ private:
         if(search_command(command)) return; // Search remains available during playlist updates.
         if (ctx.epoch!=playlist_epoch_ || ctx.menu_playlist!=active_ || pending_) return;
         if(command==510) { toggle_background(); return; }
+        if(quick_appearance_command(command)) return;
         if(command==509) { toggle_status(); return; }
         if(command==508) { show_scrollbar_=!show_scrollbar_; theme(); fit_columns(); return; }
         if(command==307) { edit_core_settings(2); return; }
