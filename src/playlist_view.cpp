@@ -3975,6 +3975,11 @@ private:
     COLORREF search_edit_bg_color() const noexcept {
         return core_.rounded_corners?search_pill_color():current_palette().search_bg;
     }
+    // The strip behind the capsule matches the column header face in rounded
+    // mode. The capsule itself keeps search_pill_color() and is unaffected.
+    COLORREF search_row_color() const noexcept {
+        return core_.rounded_corners?current_palette().header:current_palette().search_bg;
+    }
     int search_selector_chrome(bool is_scope=false) const {
         const int pad_l=core_.rounded_corners?scale(8):scale(6);
         const int pad_r=core_.rounded_corners?(is_scope?scale(11):scale(7)):scale(6);
@@ -5432,7 +5437,7 @@ private:
         startup_filled_=true;
         if(HDC dc=GetDCEx(hwnd_,nullptr,DCX_CACHE|DCX_CLIPSIBLINGS)) {
             const auto& pal=current_palette(); fill(dc,r,pal.row);
-            if(!IsRectEmpty(&search_row_rect_)) fill(dc,search_row_rect_,pal.search_bg);
+            if(!IsRectEmpty(&search_row_rect_)) fill(dc,search_row_rect_,search_row_color());
             ReleaseDC(hwnd_,dc);
         }
         // A child that already painted repaints over the fill.
@@ -5456,7 +5461,7 @@ private:
             strip.left=0; strip.right=r.right;
             fill(dc,strip,tab_strip_color());
         }
-        if(!IsRectEmpty(&search_row_rect_)) fill(dc,search_row_rect_,pal.search_bg);
+        if(!IsRectEmpty(&search_row_rect_)) fill(dc,search_row_rect_,search_row_color());
         if(paint_artwork_surface(dc,hwnd_,r) && show_tabs_ && tabs_) {
             RECT strip{}; GetWindowRect(tabs_,&strip);
             MapWindowPoints(nullptr,hwnd_,reinterpret_cast<POINT*>(&strip),2);
@@ -5514,7 +5519,7 @@ private:
             if(artwork_.region==0 && background_surface()!=nullptr)
                 modern_playlist::tint_artwork_gdi(dc,divider,pal.text,32);
             else
-                fill(dc,divider,blend(pal.search_bg,pal.text,12));
+                fill(dc,divider,blend(search_row_color(),pal.text,12));
         }
         if(dc==buffer) { BitBlt(paint,dirty.left,dirty.top,width,height,buffer,dirty.left,dirty.top,SRCCOPY); SelectObject(buffer,old_bitmap); }
         if(bitmap) DeleteObject(bitmap); if(buffer) DeleteDC(buffer);
@@ -5535,7 +5540,11 @@ private:
         SelectObject(buffer,old); DeleteObject(bitmap); DeleteDC(buffer);
     }
     void paint_search_face(HDC dc,HWND control,RECT rect) {
-        const auto& pal=current_palette(); fill(dc,rect,pal.search_bg);
+        const auto& pal=current_palette();
+        // The base fills the corners of the capsule-end controls and the faces
+        // of the view/sort buttons, so it follows the strip color (header in
+        // rounded mode). The capsule's own pill fill is painted over this.
+        fill(dc,rect,search_row_color());
         if(paint_artwork_surface(dc,control,rect)) modern_playlist::tint_artwork_gdi(dc,rect,pal.search_bg,72);
     }
     void draw_search_selector(HDC dc,HWND control,RECT rect) {
@@ -5706,6 +5715,8 @@ private:
         const int saved=SaveDC(draw.hDC);
         const auto& rect=draw.rcItem; const auto& pal=current_palette();
         IntersectClipRect(draw.hDC,rect.left,rect.top,rect.right,rect.bottom);
+        // paint_search_face matches the strip color; the icons below keep
+        // their search_bg-derived ink and are unchanged.
         paint_search_face(draw.hDC,draw.hwndItem,rect);
         const bool sort_button=draw.hwndItem==sort_tracks_;
         const bool grouped=draw.hwndItem==grouped_view_, active=!sort_button && grouped==grouping_.view_grouped();
@@ -5743,13 +5754,6 @@ private:
             if(r.right<=r.left || r.bottom<=r.top) return;
             if(image) modern_playlist::tint_artwork_gdi(draw->hdc,r,pal.text,64); else fill(draw->hdc,r,pal.divider);
         };
-        // The line below the header divides it from the playlist with the status
-        // row's line (12.5% tint) rather than the stronger tint of the vertical
-        // dividers.
-        auto edge=[&](const RECT& r) {
-            if(r.right<=r.left || r.bottom<=r.top) return;
-            if(image) modern_playlist::tint_artwork_gdi(draw->hdc,r,pal.text,32); else fill(draw->hdc,r,pal.divider);
-        };
         if (draw->dwDrawStage==CDDS_PREPAINT) {
             RECT r{}; GetClientRect(header_,&r); fill(draw->hdc,r,pal.header); paint_artwork_surface(draw->hdc,header_,r);
             return CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT;
@@ -5761,16 +5765,13 @@ private:
             int end=0;
             for (int i=0;i<Header_GetItemCount(header);++i) { RECT item{}; Header_GetItemRect(header,i,&item); end=std::max(end,int(item.right)); }
             tail.left=end; if(tail.left<tail.right) { fill(draw->hdc,tail,pal.header); paint_artwork_surface(draw->hdc,header_,tail); }
-            // Lines are painted last, after artwork and the trailing face. With
-            // a background image the header keeps no line above it, between the
-            // search row and the header, and one below it, dividing it from the
-            // playlist, drawn like the status row's line. The vertical dividers
-            // are drawn only once the pointer has been over the header for the
-            // hover time (update_header_dividers()), all of them but the right
-            // edge: one scaled pixel wide like the tab separators, as tall as
-            // the title's line height, at least 2 scaled pixels from the
-            // header's edges, and centered in the header. The line below stays
-            // one device pixel.
+            // Lines are painted last, after artwork and the trailing face. The
+            // header has no bottom line. The vertical dividers are drawn only
+            // once the pointer has been over the header for the hover time
+            // (update_header_dividers()), all of them but the right edge: one
+            // scaled pixel wide like the tab separators, as tall as the title's
+            // line height, at least 2 scaled pixels from the header's edges,
+            // and centered in the header. The line above stays one device pixel.
             RECT bounds{}; GetClientRect(header_,&bounds);
             if(header_dividers_shown_ || core_.always_show_header_dividers) {
                 TEXTMETRICW metrics{}; const auto old_font=SelectObject(draw->hdc,bold_font_);
@@ -5785,8 +5786,10 @@ private:
                     if(item.right>bounds.left && item.right<bounds.right) line(RECT{item.right-stroke,top,item.right,top+length});
                 }
             }
-            if(artwork_.enabled)
-                edge(RECT{bounds.left,std::max(bounds.top,bounds.bottom-1),bounds.right,bounds.bottom});
+            // A background image keeps a line above the header. It divides the
+            // header from the search row above, so it keeps the 25% tint rather
+            // than the fainter one of the lines above group headers.
+            if(artwork_.enabled) line(RECT{bounds.left,bounds.top,bounds.right,std::min(bounds.bottom,bounds.top+1)});
             if(header_ghost_ && header_before_>=0) {
                 int x=0; const int count=Header_GetItemCount(header_);
                 if(header_before_<count) {
