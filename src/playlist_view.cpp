@@ -4027,19 +4027,18 @@ private:
     COLORREF search_edit_bg_color() const noexcept {
         return core_.rounded_corners?search_pill_color():current_palette().search_bg;
     }
-    // The match option makes the column header face take the search strip
-    // color (the reverse direction of matching the strip to the header).
-    // The search strip itself always keeps search_bg; square mode is unchanged.
+    // In rounded mode the search strip matches the column header face when the
+    // option is on. The capsule itself keeps search_pill_color() unaffected.
     bool header_matches_search() const noexcept {
         return core_.rounded_corners && core_.search_header_bg;
     }
     COLORREF header_color() const noexcept {
-        const auto& pal=current_palette();
-        return header_matches_search()?pal.search_bg:pal.header;
+        return current_palette().header;
     }
     // Base fill of the search strip; the capsule paints search_pill_color() over it.
     COLORREF search_row_color() const noexcept {
-        return current_palette().search_bg;
+        const auto& pal=current_palette();
+        return header_matches_search()?pal.header:pal.search_bg;
     }
     int search_selector_chrome(bool is_scope=false) const {
         const int pad_l=core_.rounded_corners?scale(8):scale(6);
@@ -4315,9 +4314,6 @@ private:
         style.header_height=show_header_?header_pixels_:0;
         ShowWindow(header_,show_header_?SW_SHOWNA:SW_HIDE);
         style.alternating=core_.alternating; style.group_parity=core_.group_parity; style.extra_line=core_.extra_line;
-        // When the header shares the search strip color, swap stripe parity so
-        // the first track under the header keeps the distinct row color.
-        style.alternate_inverted=header_matches_search();
         style.center_single_line_extra=core_.center_single_line_extra;
         style.extra_line_full_font=core_.extra_line_full_font;
         style.search_mode=core_.search_mode;
@@ -5351,21 +5347,16 @@ private:
     // hover face darkened slightly, in light and dark mode alike. The selection
     // color itself could be far from the strip (white, for example).
     COLORREF pressed_background() const noexcept { return blend(hover_background(),RGB(0,0,0),15); }
-    // The active sheet normally continues the rows (or search row) below it.
-    // With the manager on top and no search row it rests on the column header
-    // instead, so swap the sheet and strip colors: the active tab continues the
-    // header rather than floating on it as a row-colored island.
+    // Active/inactive tab faces are swapped on purpose: the strip (the inactive
+    // tab area) takes the former active-sheet color, while the active sheet
+    // takes the former strip color. The same two sources feed icon contrast.
     COLORREF tab_strip_color() const noexcept {
         const auto& pal=current_palette();
-        return tabs_join_header_?pal.row:blend(pal.row,pal.text,8);
+        return tabs_join_header_?pal.header:pal.row;
     }
     COLORREF active_tab_color() const noexcept {
         const auto& pal=current_palette();
-        // The active sheet normally continues the search row below it; when the
-        // header/search color match is on that shared face is header_color().
-        // In the joined case it continues the header face directly.
-        if(tabs_join_header_ || header_matches_search()) return header_color();
-        return pal.row;
+        return tabs_join_header_?pal.row:blend(pal.row,pal.text,8);
     }
     // Button icons (+, ◎, the list chevron, view toggles, Sort, sort arrows,
     // search/clear and the header's sort arrow) blend the text color into their
@@ -8021,7 +8012,7 @@ private:
         AppendMenuW(view,MF_STRING|(artwork_.enabled?MF_CHECKED:0),510,L"启用封面背景");
         AppendMenuW(view,MF_STRING|(show_header_?MF_CHECKED:0),9,L"显示列标题\tCtrl+T");
         AppendMenuW(view,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(view,MF_STRING|(core_.search_header_bg?MF_CHECKED:0),511,L"列标题背景与搜索栏同色");
+        AppendMenuW(view,MF_STRING|(core_.search_header_bg?MF_CHECKED:0),511,L"搜索栏背景与列标题同色");
         AppendMenuW(view,MF_STRING,512,L"搜索栏高度...");
         AppendMenuW(view,MF_STRING,513,L"列标题高度...");
         append_search_menu(view); append_groups_menu(view);
@@ -8673,7 +8664,7 @@ private:
         AppendMenuW(menu,MF_STRING|(show_status_?MF_CHECKED:0),509,L"显示状态栏");
         append_search_menu(menu);
         AppendMenuW(menu,MF_STRING|(artwork_.enabled?MF_CHECKED:0),510,L"启用封面背景");
-        AppendMenuW(menu,MF_STRING|(core_.search_header_bg?MF_CHECKED:0),511,L"列标题背景与搜索栏同色");
+        AppendMenuW(menu,MF_STRING|(core_.search_header_bg?MF_CHECKED:0),511,L"搜索栏背景与列标题同色");
         AppendMenuW(menu,MF_STRING,512,L"搜索栏高度...");
         AppendMenuW(menu,MF_STRING,513,L"列标题高度...");
         AppendMenuW(menu,MF_SEPARATOR,0,nullptr);

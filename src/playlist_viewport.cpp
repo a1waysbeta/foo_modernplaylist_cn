@@ -350,12 +350,7 @@ class viewport {
         return selected_[row]?mix(background,selection_color(info),style_.selection_alpha):background;
     }
     bool striped(const viewport_row_request& info) const {
-        if(!style_.alternating) return false;
-        bool alternate=alternate_row(info.global_index,info.group_index,!groups_.empty());
-        // The header shares the search strip color in this mode; flip the
-        // stripe order so the first track under it keeps the row color.
-        if(style_.alternate_inverted) alternate=!alternate;
-        return alternate;
+        return style_.alternating && alternate_row(info.global_index,info.group_index,!groups_.empty());
     }
     // Selected alternate rows take the same step from the selection color as
     // alternate rows take from the row color, so striping continues through

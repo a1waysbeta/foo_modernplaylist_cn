@@ -17,7 +17,6 @@ struct viewport_style {
     int row_height = 30, header_height = 31, padding = 6;
     COLORREF row = 0, alternate = 0, text = 0, selection = 0, selected_text = 0, focus = 0;
     bool alternating = true, group_parity = false, extra_line = false, derived_extra_color = true;
-    bool alternate_inverted = false; // Swap first/second stripe colors (header matches search strip).
     bool center_single_line_extra = false;
     bool extra_line_full_font = false;
     bool search_mode = false;
