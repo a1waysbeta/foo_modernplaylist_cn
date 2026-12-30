@@ -83,7 +83,7 @@ struct core_settings {
     bool show_column_lock_indicator = true;
     unsigned column_lock_indicator_style = 0; // 0: horizontal dot (·), 1: upper-right asterisk (*).
     bool rounded_corners = false; // false: Square corners; true: Rounded corners across search, covers, buttons, drags, tooltips.
-    bool search_header_bg = true; // Rounded mode: paint the search strip with the column header color.
+    bool search_header_bg = true; // Rounded mode: paint the column header with the search strip color (and flip stripe parity).
     unsigned search_bar_height = 0; // Search row height in logical pixels at 96 DPI/100% zoom; 0 = automatic.
     unsigned header_height = 0; // Column header height in logical pixels at 96 DPI/100% zoom; 0 = automatic.
     bool thick_icon_strokes = false; // false: Normal (14px nominal, 2px at 150%); true: Thick (16px nominal, 2.5px at 150%).

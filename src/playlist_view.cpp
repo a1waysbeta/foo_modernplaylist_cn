@@ -4027,12 +4027,19 @@ private:
     COLORREF search_edit_bg_color() const noexcept {
         return core_.rounded_corners?search_pill_color():current_palette().search_bg;
     }
-    // The strip behind the capsule matches the column header face in rounded
-    // mode when the match option is on. The capsule itself keeps
-    // search_pill_color() and is unaffected.
+    // The match option makes the column header face take the search strip
+    // color (the reverse direction of matching the strip to the header).
+    // The search strip itself always keeps search_bg; square mode is unchanged.
+    bool header_matches_search() const noexcept {
+        return core_.rounded_corners && core_.search_header_bg;
+    }
+    COLORREF header_color() const noexcept {
+        const auto& pal=current_palette();
+        return header_matches_search()?pal.search_bg:pal.header;
+    }
+    // Base fill of the search strip; the capsule paints search_pill_color() over it.
     COLORREF search_row_color() const noexcept {
-        return (core_.rounded_corners && core_.search_header_bg)
-            ? current_palette().header : current_palette().search_bg;
+        return current_palette().search_bg;
     }
     int search_selector_chrome(bool is_scope=false) const {
         const int pad_l=core_.rounded_corners?scale(8):scale(6);
@@ -4308,6 +4315,9 @@ private:
         style.header_height=show_header_?header_pixels_:0;
         ShowWindow(header_,show_header_?SW_SHOWNA:SW_HIDE);
         style.alternating=core_.alternating; style.group_parity=core_.group_parity; style.extra_line=core_.extra_line;
+        // When the header shares the search strip color, swap stripe parity so
+        // the first track under the header keeps the distinct row color.
+        style.alternate_inverted=header_matches_search();
         style.center_single_line_extra=core_.center_single_line_extra;
         style.extra_line_full_font=core_.extra_line_full_font;
         style.search_mode=core_.search_mode;
@@ -5331,10 +5341,11 @@ private:
     }
     void toggle_header() { show_header_=!show_header_; theme(); layout(); invalidate_all(); }
     COLORREF hover_background() const noexcept {
+        const COLORREF face=header_color();
         const auto& pal=current_palette();
-        return RGB((3*GetRValue(pal.header)+GetRValue(pal.selection))/4,
-                   (3*GetGValue(pal.header)+GetGValue(pal.selection))/4,
-                   (3*GetBValue(pal.header)+GetBValue(pal.selection))/4);
+        return RGB((3*GetRValue(face)+GetRValue(pal.selection))/4,
+                   (3*GetGValue(face)+GetGValue(pal.selection))/4,
+                   (3*GetBValue(face)+GetBValue(pal.selection))/4);
     }
     // A pressed manager button, or the list button while its list is open, is the
     // hover face darkened slightly, in light and dark mode alike. The selection
@@ -5350,7 +5361,11 @@ private:
     }
     COLORREF active_tab_color() const noexcept {
         const auto& pal=current_palette();
-        return tabs_join_header_?pal.header:pal.row;
+        // The active sheet normally continues the search row below it; when the
+        // header/search color match is on that shared face is header_color().
+        // In the joined case it continues the header face directly.
+        if(tabs_join_header_ || header_matches_search()) return header_color();
+        return pal.row;
     }
     // Button icons (+, ◎, the list chevron, view toggles, Sort, sort arrows,
     // search/clear and the header's sort arrow) blend the text color into their
@@ -5815,7 +5830,7 @@ private:
             if(image) modern_playlist::tint_artwork_gdi(draw->hdc,r,pal.text,64); else fill(draw->hdc,r,pal.divider);
         };
         if (draw->dwDrawStage==CDDS_PREPAINT) {
-            RECT r{}; GetClientRect(header_,&r); fill(draw->hdc,r,pal.header); paint_artwork_surface(draw->hdc,header_,r);
+            RECT r{}; GetClientRect(header_,&r); fill(draw->hdc,r,header_color()); paint_artwork_surface(draw->hdc,header_,r);
             return CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT;
         }
         if (draw->dwDrawStage==CDDS_POSTPAINT) {
@@ -5824,7 +5839,7 @@ private:
             HWND header=header_; RECT tail{}; GetClientRect(header,&tail);
             int end=0;
             for (int i=0;i<Header_GetItemCount(header);++i) { RECT item{}; Header_GetItemRect(header,i,&item); end=std::max(end,int(item.right)); }
-            tail.left=end; if(tail.left<tail.right) { fill(draw->hdc,tail,pal.header); paint_artwork_surface(draw->hdc,header_,tail); }
+            tail.left=end; if(tail.left<tail.right) { fill(draw->hdc,tail,header_color()); paint_artwork_surface(draw->hdc,header_,tail); }
             // Lines are painted last, after artwork and the trailing face. The
             // header has no bottom line. The vertical dividers are drawn only
             // once the pointer has been over the header for the hover time
@@ -5866,7 +5881,7 @@ private:
         int logical=static_cast<int>(draw->dwItemSpec);
         if (logical<0 || static_cast<size_t>(logical)>=visible_columns_.size()) return CDRF_SKIPDEFAULT;
         HDC dc=draw->hdc; int saved=SaveDC(dc); RECT r=draw->rc;
-        fill(dc,r,pal.header); paint_artwork_surface(dc,header_,r);
+        fill(dc,r,header_color()); paint_artwork_surface(dc,header_,r);
         paint_header_label(dc,r,visible_columns_[logical]);
         RestoreDC(dc,saved); return CDRF_SKIPDEFAULT;
     }
@@ -5903,7 +5918,7 @@ private:
             // Smooth, one logical pixel thick (a fraction at fractional DPI),
             // in the button icons' color; its ink starts 3 scaled pixels down.
             const int cx=(r.left+r.right)/2, top=r.top+scale(3), radius=std::max(2,scale(3));
-            const auto arrow=modern_playlist::chevron_icon(radius,std::max(1.0,dpi_*zoom_percent_/9600.0),sort_direction_<0,icon_color(pal.header));
+            const auto arrow=modern_playlist::chevron_icon(radius,std::max(1.0,dpi_*zoom_percent_/9600.0),sort_direction_<0,icon_color(header_color()));
             modern_playlist::draw_artwork_gdi(dc,*arrow,cx-int(arrow->width)/2,top-1,int(arrow->width),int(arrow->height));
         }
     }
@@ -6046,7 +6061,7 @@ private:
         }
         if (msg==WM_PAINT && self) {
             PAINTSTRUCT ps{}; HDC dc=BeginPaint(wnd,&ps); RECT r{}; GetClientRect(wnd,&r);
-            const auto& pal=self->current_palette(); fill(dc,r,pal.header);
+            const auto& pal=self->current_palette(); fill(dc,r,self->header_color());
             SetBkMode(dc,TRANSPARENT); SetTextColor(dc,pal.text); SelectObject(dc,self->tabs_font_);
             const auto label=window_text(wnd);
             InflateRect(&r,-self->scale(6),0);
@@ -6081,8 +6096,9 @@ private:
                 POINT screen{pointer.x-drag_grab_.x,pointer.y-drag_grab_.y};
                 ClientToScreen(tabs_,&screen);
                 const auto& pal=current_palette();
+                const COLORREF face=header_color();
                 modern_playlist::update_rounded_layered_window(drag_ghost_,screen.x,screen.y,w,h,true,
-                    search_corner_radius(),pal.header,true,blend(pal.header,pal.text,22),255,
+                    search_corner_radius(),face,true,blend(face,pal.text,22),255,
                     [&](HDC dc,RECT bounds) {
                         SetBkMode(dc,TRANSPARENT); SetTextColor(dc,pal.text); SelectObject(dc,tabs_font_);
                         InflateRect(&bounds,-scale(6),0);
@@ -7723,13 +7739,13 @@ private:
     void render_drag_badge_rounded(int width,int height) {
         if(!drag_badge_ || width<=0 || height<=0) return;
         const auto& pal=current_palette();
+        const COLORREF face=header_color();
         modern_playlist::update_rounded_layered_window(drag_badge_,0,0,width,height,false,
-            search_corner_radius(),pal.header,true,blend(pal.header,pal.text,22),230,
+            search_corner_radius(),face,true,blend(face,pal.text,22),230,
             [&](HDC dc,const RECT&) { paint_drag_badge_content(dc); });
     }
     void paint_drag_badge(HDC dc) {
-        const auto& pal=current_palette();
-        RECT client{}; GetClientRect(drag_badge_,&client); fill(dc,client,pal.header);
+        RECT client{}; GetClientRect(drag_badge_,&client); fill(dc,client,header_color());
         paint_drag_badge_content(dc);
     }
     // Below and right of the pointer, clear of the drag cursor; at the work
@@ -7933,7 +7949,7 @@ private:
     bool quick_appearance_command(int command) {
         if(command==511) {
             core_.search_header_bg=!core_.search_header_bg;
-            invalidate_all();
+            theme(); layout(); invalidate_all();
             return true;
         }
         if(command==512) {
@@ -8005,7 +8021,7 @@ private:
         AppendMenuW(view,MF_STRING|(artwork_.enabled?MF_CHECKED:0),510,L"启用封面背景");
         AppendMenuW(view,MF_STRING|(show_header_?MF_CHECKED:0),9,L"显示列标题\tCtrl+T");
         AppendMenuW(view,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(view,MF_STRING|(core_.search_header_bg?MF_CHECKED:0),511,L"搜索栏背景与列标题同色");
+        AppendMenuW(view,MF_STRING|(core_.search_header_bg?MF_CHECKED:0),511,L"列标题背景与搜索栏同色");
         AppendMenuW(view,MF_STRING,512,L"搜索栏高度...");
         AppendMenuW(view,MF_STRING,513,L"列标题高度...");
         append_search_menu(view); append_groups_menu(view);
@@ -8657,7 +8673,7 @@ private:
         AppendMenuW(menu,MF_STRING|(show_status_?MF_CHECKED:0),509,L"显示状态栏");
         append_search_menu(menu);
         AppendMenuW(menu,MF_STRING|(artwork_.enabled?MF_CHECKED:0),510,L"启用封面背景");
-        AppendMenuW(menu,MF_STRING|(core_.search_header_bg?MF_CHECKED:0),511,L"搜索栏背景与列标题同色");
+        AppendMenuW(menu,MF_STRING|(core_.search_header_bg?MF_CHECKED:0),511,L"列标题背景与搜索栏同色");
         AppendMenuW(menu,MF_STRING,512,L"搜索栏高度...");
         AppendMenuW(menu,MF_STRING,513,L"列标题高度...");
         AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
@@ -8914,7 +8930,7 @@ private:
         // changed (the 18% text tint of pressed buttons). It is opaque: through
         // a translucent image the header's own title showed as a double image.
         const RECT bounds{0,0,header_ghost_size_.cx,header_ghost_size_.cy};
-        fill(memory,bounds,blend(current_palette().header,current_palette().text,18));
+        fill(memory,bounds,blend(header_color(),current_palette().text,18));
         paint_header_label(memory,bounds,visible_columns_[header_candidate_]);
         RestoreDC(memory,saved); SelectObject(memory,old); DeleteDC(memory); ReleaseDC(header_,dc);
         WNDCLASSW wc{}; wc.lpfnWndProc=column_ghost_proc; wc.hInstance=core_api::get_my_instance(); wc.lpszClassName=L"foo_modernplaylist.column_ghost"; RegisterClassW(&wc);
@@ -8923,7 +8939,7 @@ private:
         if(!header_ghost_) { cancel_header_drag(); return; }
         if(core_.rounded_corners) {
             const auto& pal=current_palette();
-            const COLORREF face=blend(pal.header,pal.text,18);
+            const COLORREF face=blend(header_color(),pal.text,18);
             modern_playlist::update_rounded_layered_window(header_ghost_,0,0,header_ghost_size_.cx,header_ghost_size_.cy,false,
                 search_corner_radius(),face,true,blend(face,pal.text,22),255,
                 [&](HDC mem,const RECT& b) { paint_header_label(mem,b,visible_columns_[header_candidate_]); });
